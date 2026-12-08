@@ -189,6 +189,7 @@ désigne les fichiers du déploiement courant. Vérifié sous `wrangler dev`.
 | `closeSilentSockets()`                 | privée     | Ferme (code 4002) les sockets muets des joueurs et note leur départ par `left()`, comme une déconnexion franche                                                                                                                                                                                                                                                                                                           |
 | `greetSpectator()`                     | privée     | `hello` → `watching`, puis la vue du camp suivi — **aucune pendant le déploiement** ; toute autre chose → `rejected` `unknown-seat`                                                                                                                                                                                                                                                                                       |
 | `announceSpectators()`                 | privée     | Envoie `spectators { count }` aux sockets du camp suivi                                                                                                                                                                                                                                                                                                                                                                   |
+| `announceOpponent()`                   | privée     | Envoie `opponent { connected }` à un camp : `connected()` sur l'adversaire. Après chaque `hello`, quand le dernier socket d'un siège part (`left()`), à la reconnexion d'un siège (`fetch()`, si `absent:<camp>` était posé), et à l'ouverture de partie (`start()`)                                                                                                                                                                                                            |
 | `watchedBy()`                          | privée     | Tag `watch:A` / `watch:B` → camp suivi, sinon `undefined`                                                                                                                                                                                                                                                                                                                                                                 |
 | `alarm()`                              | publique   | D'abord la clôture en attente (`unrecorded-outcome`), s'il y en a une — un échec est journalisé et laissé à l'alarme suivante ; puis deux échéances sur une alarme : `closeDeploymentIfDue()` sous `exclusive()` ; hors déploiement, `closeSilentSockets()` puis `forfeitAbsent()` ; enfin, toujours, `scheduleAlarm()`                                                                                                   |
 | `forfeitAbsent()`                      | privée     | Sous `exclusive()`. Ne relit la partie que si un forfait est échu — l'alarme passe chaque minute, le plus souvent après une hibernation. Le siège absent depuis `ABSENCE_MS` (30 s) et toujours sans socket abandonne (`{ kind: "resign", player }` par `commit()`) — le premier parti si les deux le sont ; efface les absences                                                                                          |
@@ -1009,7 +1010,7 @@ ajout. Le paquet ne contient que des types et la conversion de sérialisation �
 règle de jeu (elle vit dans `@occulis/core`), aucun transport (il vit dans chaque app).
 
 ```ts
-const PROTOCOL_VERSION = 7;
+const PROTOCOL_VERSION = 8;
 
 type ClientMessage =
   | { kind: "hello"; protocol: number }
@@ -1049,6 +1050,7 @@ type ServerMessage =
   | { kind: "watching"; side: PlayerId; scenario: string; board: Tile[]; rulesetVersion: string }
   | { kind: "view"; view: WireView }
   | { kind: "spectators"; count: number }
+  | { kind: "opponent"; connected: boolean }
   | { kind: "rejected"; error: Rejection }
   | { kind: "protocol-mismatch"; expected: number };
 
@@ -1097,7 +1099,8 @@ qu'un camp, et sans eux son interface propose des coups que le serveur refuse. U
 désynchronisé jusqu'à sa reconnexion. C'est pourquoi le client n'applique plus rien
 (`docs/technical/engine.md`, `game/online-match.ts`).
 
-La version est passée de 5 à 6 avec les spectateurs (`watching`, `spectators`). Le canal
+La version est passée de 5 à 6 avec les spectateurs (`watching`, `spectators`). La version
+est passée de 7 à 8 avec la présence de l'adversaire (`opponent { connected }`). Le canal
 social (`SocialClientMessage` / `SocialServerMessage`, `packages/protocol/src/social.ts`)
 négocie la même version.
 

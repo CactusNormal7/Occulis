@@ -55,6 +55,8 @@ export type Phase =
       readonly spectating: boolean;
       /** Combien d'amis regardent le camp du joueur ; toujours 0 pour un spectateur. */
       readonly spectators: number;
+      /** L'adversaire a un socket de partie ouvert ; faux dès que le serveur l'annonce. */
+      readonly opponentConnected: boolean;
       /** Présent tant que la partie se déploie ; la première vue y met fin. */
       readonly deployment: DeploymentState | undefined;
     }
@@ -86,6 +88,7 @@ export function seatedAt(matchId: string, seat: string): Session {
       view: undefined,
       spectating: false,
       spectators: 0,
+      opponentConnected: true,
       deployment: undefined,
     },
     rejection: undefined,
@@ -135,6 +138,7 @@ export function fromQueue(session: Session, message: QueueServerMessage): Sessio
           view: undefined,
           spectating: false,
           spectators: 0,
+          opponentConnected: true,
           deployment: undefined,
         },
         rejection: undefined,
@@ -179,6 +183,11 @@ export function fromMatch(session: Session, message: ServerMessage): Session {
       };
     case "spectators":
       return { phase: { ...phase, spectators: message.count }, rejection: undefined };
+    case "opponent":
+      return {
+        phase: { ...phase, opponentConnected: message.connected },
+        rejection: undefined,
+      };
     case "deployment": {
       const { zone, opponentZone, defaultTeam, remainingMs, locks, self, opponent, rated } =
         message;

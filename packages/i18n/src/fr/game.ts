@@ -88,6 +88,7 @@ export const game: Messages["game"] = {
     theirs: "au trait : l'adversaire",
     watchers: (count) =>
       count === 1 ? " · 1 ami vous regarde" : ` · ${count} amis vous regardent`,
+    opponentDisconnected: " · adversaire déconnecté",
     watching: (turn, whose, friend, side) =>
       `Tour ${turn} · ${whose} · vous regardez ${friend} (${side})`,
     friendToMove: (friend) => `au trait : ${friend}`,

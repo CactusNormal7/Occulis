@@ -154,9 +154,11 @@ describe("MatchController", () => {
       controller.play(STEP);
       controller.hover({ x: 1, y: 1 });
       channels[0]!.handlers.onSpectators?.(2);
+      channels[0]!.handlers.onOpponent?.(false);
       expect(controller.match).toBeDefined();
       expect(controller.pending).toBe(true);
       expect(controller.spectators).toBe(2);
+      expect(controller.opponentConnected).toBe(false);
 
       const cleared = log.cleared;
       controller.close();
@@ -170,6 +172,7 @@ describe("MatchController", () => {
       expect(controller.hovered).toBeUndefined();
       expect(controller.deploying).toBeUndefined();
       expect(controller.spectators).toBe(0);
+      expect(controller.opponentConnected).toBe(true);
       expect(log.cleared).toBe(cleared + 1);
     });
   });

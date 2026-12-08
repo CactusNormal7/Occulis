@@ -149,10 +149,15 @@ export function describeTurn(
   activePlayer: PlayerId,
   seat: PlayerId,
   spectators = 0,
+  opponentConnected = true,
 ): string {
   const m = messages().game.turn;
   const line = m.line(turn, activePlayer === seat ? m.yours : m.theirs, seat);
-  return spectators === 0 ? line : `${line}${m.watchers(spectators)}`;
+  const extras = [
+    spectators === 0 ? "" : m.watchers(spectators),
+    opponentConnected ? "" : m.opponentDisconnected,
+  ].join("");
+  return `${line}${extras}`;
 }
 
 /** La ligne d'état d'un spectateur : il suit un camp, il n'en joue aucun. */

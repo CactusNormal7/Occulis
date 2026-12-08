@@ -213,6 +213,7 @@ export class MatchDO extends DurableObject<Env> {
     // Revenu à temps : le forfait qui courait depuis sa déconnexion tombe. L'adversaire,
     // s'il n'est pas là sans qu'aucun départ ait été noté — une partie d'avant le forfait —,
     // commence à compter maintenant : sinon le joueur revenu l'attendrait à jamais.
+    const wasAbsent = (await this.ctx.storage.get<number>(absenceKey(player))) !== undefined;
     await this.ctx.storage.delete(absenceKey(player));
     const other = opponentOf(player);
     if (
@@ -222,6 +223,12 @@ export class MatchDO extends DurableObject<Env> {
       await this.ctx.storage.put(absenceKey(other), Date.now());
     }
     await this.scheduleAlarm();
+    // Hors reconnexion, c'est `hello` qui annonce la présence : ici on éviterait sinon
+    // d'envoyer `opponent` avant le `hello`, y compris à un client au protocole incompatible.
+    if (wasAbsent) {
+      this.announceOpponent(other);
+      this.announceOpponent(player);
+    }
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
@@ -252,6 +259,7 @@ export class MatchDO extends DurableObject<Env> {
         rulesetVersion: config.rulesetVersion,
       });
       this.send(ws, { kind: "spectators", count: this.ctx.getWebSockets(watchTag(player)).length });
+      this.announceOpponent(player);
       if (await this.deploying()) await this.sendDeployment(ws, player);
       else await this.sendView(ws, player);
       return;
@@ -297,6 +305,7 @@ export class MatchDO extends DurableObject<Env> {
     if ((await this.ctx.storage.get<number>(absenceKey(player))) !== undefined) return;
     await this.ctx.storage.put(absenceKey(player), Date.now());
     await this.scheduleAlarm();
+    this.announceOpponent(opponentOf(player));
   }
 
   /**
@@ -339,6 +348,13 @@ export class MatchDO extends DurableObject<Env> {
       .filter((socket) => socket !== leaving).length;
     for (const socket of this.ctx.getWebSockets(side))
       this.send(socket, { kind: "spectators", count });
+  }
+
+  /** Dit à un camp si l'adversaire est encore connecté à la partie. */
+  private announceOpponent(to: PlayerId): void {
+    const connected = this.connected(opponentOf(to));
+    for (const socket of this.ctx.getWebSockets(to))
+      this.send(socket, { kind: "opponent", connected });
   }
 
   /**
@@ -562,6 +578,7 @@ export class MatchDO extends DurableObject<Env> {
       }
     }
     await this.scheduleAlarm();
+    for (const seat of ["A", "B"] as const) this.announceOpponent(seat);
     await this.broadcastViews();
   }
 

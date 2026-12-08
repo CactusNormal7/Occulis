@@ -55,6 +55,8 @@ export interface ConsoleOptions {
   readonly watching: () => string | undefined;
   /** Combien d'amis regardent le joueur. */
   readonly spectators: () => number;
+  /** L'adversaire est encore connecté à la partie. */
+  readonly opponentConnected: () => boolean;
 }
 
 export interface GameConsole {
@@ -74,7 +76,7 @@ export interface GameConsole {
 }
 
 export function attachConsole(options: ConsoleOptions): GameConsole {
-  const { elements, match, play, pending, watching, spectators } = options;
+  const { elements, match, play, pending, watching, spectators, opponentConnected } = options;
   const { form, input, log, status, readout, help } = elements;
 
   /**
@@ -99,7 +101,13 @@ export function attachConsole(options: ConsoleOptions): GameConsole {
     help.hidden = friend !== undefined;
     const next =
       friend === undefined
-        ? describeTurn(current.state.turn, current.activePlayer, current.player, spectators())
+        ? describeTurn(
+            current.state.turn,
+            current.activePlayer,
+            current.player,
+            spectators(),
+            opponentConnected(),
+          )
         : describeWatching(current.state.turn, current.activePlayer, current.player, friend);
     if (next === status.textContent) return;
     status.textContent = next;

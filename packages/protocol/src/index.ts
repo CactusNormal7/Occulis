@@ -33,7 +33,7 @@ export type SeatDenial =
  * explicitement plutôt que le laisser diverger en silence (docs/architecture.md
  * section 1).
  */
-export const PROTOCOL_VERSION = 7;
+export const PROTOCOL_VERSION = 8;
 
 /**
  * Le battement de cœur d'une page de partie. Un mobile qui perd le réseau sans fermer sa
@@ -117,7 +117,7 @@ export interface Locks {
  * L'ordre dans lequel le client les reçoit, et sur lequel `apps/web/src/net/session.ts`
  * s'appuie :
  *
- * - un joueur : `hello` → `welcome` → `spectators`, puis, pendant le déploiement,
+ * - un joueur : `hello` → `welcome` → `spectators` → `opponent`, puis, pendant le déploiement,
  *   `deployment` et des `deployment-update`, jusqu'à la première `view` ; ensuite des
  *   `view` après chaque coup ;
  * - un spectateur : `hello` → `watching`, puis des `view` — aucune pendant le déploiement.
@@ -175,6 +175,11 @@ export type ServerMessage =
   | { readonly kind: "view"; readonly view: WireView }
   /** Combien d'amis regardent ce camp — envoyé au joueur, jamais au camp d'en face. */
   | { readonly kind: "spectators"; readonly count: number }
+  /**
+   * L'adversaire a au moins un socket de partie ouvert et vivant — envoyé à l'autre camp
+   * quand cela change, et après chaque `hello` pour l'état courant.
+   */
+  | { readonly kind: "opponent"; readonly connected: boolean }
   | { readonly kind: "rejected"; readonly error: Rejection }
   | { readonly kind: "protocol-mismatch"; readonly expected: number };
 

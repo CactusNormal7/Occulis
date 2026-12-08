@@ -88,6 +88,7 @@ export const game = {
     theirs: "to move: the opponent",
     watchers: (count: number) =>
       count === 1 ? " · 1 friend is watching you" : ` · ${count} friends are watching you`,
+    opponentDisconnected: " · opponent disconnected",
     watching: (turn: number, whose: string, friend: string, side: string) =>
       `Turn ${turn} · ${whose} · you are watching ${friend} (${side})`,
     friendToMove: (friend: string) => `to move: ${friend}`,

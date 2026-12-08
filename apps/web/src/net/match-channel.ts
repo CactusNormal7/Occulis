@@ -42,6 +42,7 @@ export interface MatchHandlers {
   readonly onStatus: (status: ChannelStatus) => void;
   /** Le nombre d'amis qui regardent ce joueur a changé. */
   readonly onSpectators?: (count: number) => void;
+  readonly onOpponent?: (connected: boolean) => void;
   /**
    * Le serveur a accepté le spectateur. La première vue peut tarder : pendant le
    * déploiement, il n'en part aucune.
@@ -97,6 +98,7 @@ function connect(start: Session, path: string, handlers: MatchHandlers): MatchCh
   let session: Session = start;
   let seated = false;
   let spectators = 0;
+  let opponentConnected = true;
   // Un `Board` par carte annoncée, et non par message : chaque `welcome` renvoie les cases.
   let board: { readonly tiles: readonly Tile[]; readonly board: Board } | undefined;
 
@@ -118,6 +120,10 @@ function connect(start: Session, path: string, handlers: MatchHandlers): MatchCh
     if (phase.spectators !== spectators) {
       spectators = phase.spectators;
       handlers.onSpectators?.(spectators);
+    }
+    if (phase.opponentConnected !== opponentConnected) {
+      opponentConnected = phase.opponentConnected;
+      handlers.onOpponent?.(opponentConnected);
     }
 
     // La partie ne peut être construite qu'une fois le camp, la carte **et** une

@@ -719,7 +719,9 @@ réduit chaque poussée par `social/model.ts` — une poussée qui périme la li
   90 s. En spectateur, la
   partie (`OnlineMatch`) n'envoie rien, la console cache la saisie et son aide, et la ligne
   d'état dit qui l'on regarde (`describeWatching()`). Le joueur regardé voit « N amis vous
-  regardent » (`describeTurn()`, `onSpectators`).
+  regardent » (`describeTurn()`, `onSpectators`). La présence de l'adversaire à la partie
+  s'affiche dans la même ligne (« adversaire déconnecté ») via `opponent { connected }`
+  (`onOpponent`, `describeTurn()`).
 
 ### La traduction des refus
 
@@ -821,7 +823,9 @@ connaît son camp qu'à réception de `welcome`, et la position que par les vues
 Un **spectateur** (un ami qui regarde, voir [server.md](server.md), « Les spectateurs »)
 part de `watchingAt(matchId)` : la phase `seated` porte `spectating: true` et un jeton vide,
 et c'est `watching { side }` qui joue le rôle de `welcome`. Côté joueur, `spectators
-{ count }` met à jour `spectators`, le nombre d'amis qui le regardent.
+{ count }` met à jour `spectators`, le nombre d'amis qui le regardent. `opponent
+{ connected }` met à jour `opponentConnected`, renvoyé par le bandeau tant que l'adversaire
+n'a plus de socket de partie ouvert.
 
 **`welcome` et la première `view` ne sont pas ordonnés.** Une vue diffusée par un coup ou
 par l'ouverture de la partie peut croiser un `hello` : un client peut donc recevoir une vue
@@ -1041,7 +1045,7 @@ Les phrases sont dans `@occulis/i18n` (domaine `game`) ; ce module choisit laque
 | `describeActionError()`   | `ActionError` de `core` → phrase                                              |
 | `describeMove()`          | Compte rendu d'un coup joué                                                   |
 | `describeOutcome()`       | Fin de partie                                                                 |
-| `describeTurn()`          | Ligne d'état : tour, joueur au trait, point de vue, amis qui regardent        |
+| `describeTurn()`          | Ligne d'état : tour, joueur au trait, point de vue, amis qui regardent, adversaire déconnecté |
 | `describeWatching()`      | Ligne d'état d'un spectateur : tour, joueur au trait, ami regardé et son camp |
 | `describeTile()`          | Lecture d'une case désignée au clic                                           |
 | `describeRejection()`     | Un refus du serveur : règle de coup, d'équipe, siège ou phase                 |
@@ -1732,8 +1736,6 @@ maquettes continuent de résoudre, la redirection étant transparente pour le na
 
 ## Non implémenté
 
-- **Aucun signal de déconnexion de l'adversaire** : rien ne distingue à l'écran un
-  adversaire qui réfléchit d'un adversaire parti.
 - **Aucun marquage des montées.** `MoveOption.kind` distingue `walk` de `climb` — grimper
   consomme le tour entier — et `STATE.climb` est déjà un token, mais `selectionFor()`
   filtre `legalActions()`, qui ne porte pas cette distinction.

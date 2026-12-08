@@ -82,6 +82,7 @@ export class MatchController {
   private generation = 0;
   private friend: string | undefined;
   private spectatorCount = 0;
+  private opponentIsConnected = true;
   private watchDeadline: ReturnType<typeof setTimeout> | undefined;
   private awaitingReply = false;
   private picked: Selection | undefined;
@@ -124,6 +125,10 @@ export class MatchController {
 
   get spectators(): number {
     return this.spectatorCount;
+  }
+
+  get opponentConnected(): boolean {
+    return this.opponentIsConnected;
   }
 
   get selection(): Selection | undefined {
@@ -188,6 +193,7 @@ export class MatchController {
     this.channel = undefined;
     this.friend = undefined;
     this.spectatorCount = 0;
+    this.opponentIsConnected = true;
     clearTimeout(this.watchDeadline);
     this.matchOnTable = undefined;
     this.awaitingReply = false;
@@ -370,6 +376,10 @@ export class MatchController {
       },
       onSpectators: (count) => {
         this.spectatorCount = count;
+        this.effects.reports().refresh();
+      },
+      onOpponent: (connected) => {
+        this.opponentIsConnected = connected;
         this.effects.reports().refresh();
       },
       // Accepté par le serveur : la première vue peut attendre la fin du déploiement.

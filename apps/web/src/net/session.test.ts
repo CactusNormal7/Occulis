@@ -32,6 +32,7 @@ describe("fromQueue", () => {
       view: undefined,
       spectating: false,
       spectators: 0,
+      opponentConnected: true,
     });
   });
 
@@ -122,6 +123,11 @@ describe("fromMatch", () => {
   it("compte les amis qui regardent le joueur", () => {
     const after = fromMatch(seated(), { kind: "spectators", count: 2 });
     expect(after.phase.kind === "seated" && after.phase.spectators).toBe(2);
+  });
+
+  it("retient la connexion de l'adversaire annoncée par le serveur", () => {
+    const after = fromMatch(seated(), { kind: "opponent", connected: false });
+    expect(after.phase.kind === "seated" && after.phase.opponentConnected).toBe(false);
   });
 
   it("assied un spectateur sur le camp qu'il suit, sans jeton", () => {

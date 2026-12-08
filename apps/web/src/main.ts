@@ -94,6 +94,7 @@ function main(): void {
     pending: () => matches.pending,
     watching: () => matches.watching,
     spectators: () => matches.spectators,
+    opponentConnected: () => matches.opponentConnected,
   });
   const board = new BoardView(boardHost, matches, gameConsole);
 

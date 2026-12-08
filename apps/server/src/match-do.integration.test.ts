@@ -434,6 +434,24 @@ describe("MatchDO dans workerd", () => {
     a.socket.close();
   });
 
+  it("annonce la déconnexion de l'adversaire puis son retour", async () => {
+    const match = await createMatch();
+    const { a, b } = await deployed(match);
+    await a.awaitKind("view");
+    await b.awaitKind("view");
+    a.drain();
+
+    b.socket.close();
+    expect(await a.awaitKind("opponent")).toEqual({ kind: "opponent", connected: false });
+
+    const back = await seat(match.matchId, match.seats.B);
+    back.drain();
+    expect(await a.awaitKind("opponent")).toEqual({ kind: "opponent", connected: true });
+
+    a.socket.close();
+    back.socket.close();
+  });
+
   it("ne fait rien perdre à qui revient à temps — un rechargement de page", async () => {
     const match = await createMatch();
     const { a, b } = await deployed(match);
