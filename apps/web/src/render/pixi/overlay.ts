@@ -164,9 +164,7 @@ function drawDestination(
       });
     return;
   }
-  const destinationColor = selection.climbs.has(key)
-    ? look().state.climb
-    : style.destination;
+  const destinationColor = selection.climbs.has(key) ? look().state.climb : style.destination;
   const destinationWidth = selection.climbs.has(key) ? style.pieceWidth : style.destinationWidth;
   const destinationStrokeAlpha = selection.climbs.has(key)
     ? Math.min(1, open)

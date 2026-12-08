@@ -58,7 +58,10 @@ describe("legalActions", () => {
     ]);
     const climb = legalActions(state).find(
       (action) =>
-        action.kind === "move" && action.pieceId === "a-scout" && action.to.x === 1 && action.to.y === 0,
+        action.kind === "move" &&
+        action.pieceId === "a-scout" &&
+        action.to.x === 1 &&
+        action.to.y === 0,
     );
     expect(climb).toEqual({
       kind: "move",

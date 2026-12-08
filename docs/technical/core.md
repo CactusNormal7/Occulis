@@ -543,7 +543,7 @@ type Action =
 | --------------------------------------- | --------------------------------------------------------------------------- |
 | `occupancyWithout()` (privée)           | Occupation vue par une pièce donnée : sa propre case exclue                 |
 | `capturableBy()` (privée)               | Cases adverses prenables, vide sous un ruleset sans prise                   |
-| `movementOptionsFor()` (privée)           | Options de déplacement (nature du pas comprise), prises en dernier            |
+| `movementOptionsFor()` (privée)         | Options de déplacement (nature du pas comprise), prises en dernier          |
 | `destinationsFor()` (privée)            | Cases libres et prises d'une pièce, **sa case de départ exclue**            |
 | `abilityTargetsFor()` (privée)          | Cibles de la capacité d'une pièce (`PieceType.ability`), vide sans capacité |
 | `isForbidden()` (privée)                | Le coup exposerait-il son roi ? Toujours faux sans `check`                  |
