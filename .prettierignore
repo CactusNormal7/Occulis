@@ -2,6 +2,8 @@
 
 # Généré : tokens.test.ts compare la feuille au générateur, octet pour octet.
 packages/ui/src/generated/
+# Régénéré par `astro sync` (apps/site) ; déjà ignoré par ESLint.
+apps/site/.astro/
 pnpm-lock.yaml
 # Réécrit par `pnpm infra` (JSON.stringify) à chaque création ou suppression d'environnement.
 .github/deploy-environments.json

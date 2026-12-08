@@ -1038,18 +1038,18 @@ mis à l'échelle d'un pixel du tampon et gardé par contexte.
 
 Les phrases sont dans `@occulis/i18n` (domaine `game`) ; ce module choisit laquelle dire.
 
-| Fonction                  | Rôle                                                                          |
-| ------------------------- | ----------------------------------------------------------------------------- |
-| `formatCoord()` (interne) | `Coord` → `"(x,y)"`                                                           |
-| `describeFault()`         | Faute de saisie → phrase                                                      |
-| `describeActionError()`   | `ActionError` de `core` → phrase                                              |
-| `describeMove()`          | Compte rendu d'un coup joué                                                   |
-| `describeOutcome()`       | Fin de partie                                                                 |
+| Fonction                  | Rôle                                                                                          |
+| ------------------------- | --------------------------------------------------------------------------------------------- |
+| `formatCoord()` (interne) | `Coord` → `"(x,y)"`                                                                           |
+| `describeFault()`         | Faute de saisie → phrase                                                                      |
+| `describeActionError()`   | `ActionError` de `core` → phrase                                                              |
+| `describeMove()`          | Compte rendu d'un coup joué                                                                   |
+| `describeOutcome()`       | Fin de partie                                                                                 |
 | `describeTurn()`          | Ligne d'état : tour, joueur au trait, point de vue, amis qui regardent, adversaire déconnecté |
-| `describeWatching()`      | Ligne d'état d'un spectateur : tour, joueur au trait, ami regardé et son camp |
-| `describeTile()`          | Lecture d'une case désignée au clic                                           |
-| `describeRejection()`     | Un refus du serveur : règle de coup, d'équipe, siège ou phase                 |
-| `describeTeamError()`     | Pourquoi une équipe n'est pas déployable                                      |
+| `describeWatching()`      | Ligne d'état d'un spectateur : tour, joueur au trait, ami regardé et son camp                 |
+| `describeTile()`          | Lecture d'une case désignée au clic                                                           |
+| `describeRejection()`     | Un refus du serveur : règle de coup, d'équipe, siège ou phase                                 |
+| `describeTeamError()`     | Pourquoi une équipe n'est pas déployable                                                      |
 
 `describeTile()` rend `"1,6 · height 0"` (`"1,6 · hauteur 0"` en français), avec
 `· impassable` le cas échéant. La
