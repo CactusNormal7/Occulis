@@ -205,7 +205,7 @@ Implémentée dans `.github/workflows/ci.yml`, en trois jobs.
 
 ```
 push (toute branche) ou pull request
-  └─ checks : install → typecheck → lint → test → build
+  └─ checks : install → audit → typecheck → lint → format → test → build
 
 push uniquement
   └─ target : résout la branche dans .github/deploy-environments.json

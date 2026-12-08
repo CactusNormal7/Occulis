@@ -53,7 +53,18 @@ Déclenché sur `push` de **toute** branche et sur toute `pull_request`.
 ### `checks` — les vérifications
 
 Node (version lue dans `.nvmrc`), pnpm, `pnpm install --frozen-lockfile`, puis dans l'ordre :
-`pnpm typecheck` → `pnpm lint` → `pnpm format:check` → `pnpm test` → `pnpm build`.
+`pnpm audit --prod --audit-level high` → `pnpm typecheck` → `pnpm lint` → `pnpm format:check` →
+`pnpm test` → `pnpm build`.
+
+**L'audit** ne bloque que sur une faille haute ou critique d'une dépendance livrée (Worker,
+client, site). Celles des outils de dev et de test se suivent dans
+`docs/security/audit-2026-10-23.md`, sans bloquer une fusion.
+
+**Les actions sont épinglées par empreinte de commit**, la version en commentaire
+(`actions/checkout@<sha> # v4.4.0`) : une étiquette mobile détournée ne peut pas faire
+exécuter du code au job qui tient le jeton Cloudflare. `.github/dependabot.yml` ouvre chaque
+semaine, vers `staging`, une pull request qui monte ces empreintes, et une autre qui regroupe
+les montées mineures et correctifs des paquets npm.
 
 **Le format** est celui de Prettier (`.prettierrc.json`, largeur 100) : `pnpm format` réécrit,
 `pnpm format:check` vérifie. `.prettierignore` exclut ce que git suit sans qu'on le formate
