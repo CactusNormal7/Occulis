@@ -6,7 +6,9 @@ import type {
   MeMatchDetail,
   MeMatchPage,
   PlayerSearchResult,
+  Reaction,
   Relation,
+  ShareRequest,
 } from "@occulis/protocol";
 import type { Outcome } from "../load/cache.js";
 import { type ErrorWording, jsonInit, request } from "../net/http.js";
@@ -33,8 +35,11 @@ const WORDING: ErrorWording = {
 const call = <T>(path: string, init?: RequestInit): Promise<Outcome<T>> =>
   request<T>(path, init, WORDING);
 
-const write = <T>(method: "POST" | "DELETE", path: string, body?: unknown): Promise<Outcome<T>> =>
-  call<T>(path, jsonInit(method, body));
+const write = <T>(
+  method: "POST" | "PUT" | "DELETE",
+  path: string,
+  body?: unknown,
+): Promise<Outcome<T>> => call<T>(path, jsonInit(method, body));
 
 const id = encodeURIComponent;
 
@@ -66,8 +71,18 @@ export const messages = (playerId: string, before?: number) =>
   call<ChatPage>(
     `/api/friends/${id(playerId)}/messages${before === undefined ? "" : `?before=${before}`}`,
   );
-export const sendMessage = (playerId: string, body: string) =>
-  write<ChatMessage>("POST", `/api/friends/${id(playerId)}/messages`, { body });
+export const sendMessage = (playerId: string, body: string, share?: ShareRequest) =>
+  write<ChatMessage>("POST", `/api/friends/${id(playerId)}/messages`, { body, share });
+/** Pose (ou remplace) sa réaction à un message ; `null` la retire. */
+export const react = (playerId: string, messageId: string, reaction: Reaction | null) =>
+  reaction === null
+    ? write<ChatMessage>(
+        "DELETE",
+        `/api/friends/${id(playerId)}/messages/${id(messageId)}/reaction`,
+      )
+    : write<ChatMessage>("PUT", `/api/friends/${id(playerId)}/messages/${id(messageId)}/reaction`, {
+        reaction,
+      });
 export const markRead = (playerId: string) =>
   write<{ read: number }>("POST", `/api/friends/${id(playerId)}/messages/read`);
 

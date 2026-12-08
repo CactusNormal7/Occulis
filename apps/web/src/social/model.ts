@@ -98,6 +98,7 @@ export function receive(state: SocialState, message: SocialServerMessage): Socia
         stale: false,
       };
 
+    case "reaction":
     case "matched":
     case "protocol-mismatch":
       return { state, stale: false };

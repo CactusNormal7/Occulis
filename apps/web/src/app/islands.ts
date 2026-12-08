@@ -1,5 +1,5 @@
 import type { PlayerId, Board, TeamEntry } from "@occulis/core";
-import type { TeamPreset } from "@occulis/protocol";
+import type { Friend, TeamPreset } from "@occulis/protocol";
 import DebriefScreenView from "../debrief/DebriefScreen.vue";
 import EndScreenView from "../end/EndScreen.vue";
 import MatchHud from "../hud/MatchHud.vue";
@@ -10,6 +10,8 @@ import type { DeploymentState } from "../net/session.js";
 import Deployment from "../prepare/Deployment.vue";
 import MatchFoundView from "../prepare/MatchFound.vue";
 import TeamsScreenView from "../presets/TeamsScreen.vue";
+import type { ChatContext } from "../social/chat-context.js";
+import ChatDockView from "../social/ChatDockView.vue";
 import { mountIsland } from "./island.js";
 import type { CameraCommand } from "../view/camera.js";
 import type { MatchEnd, MatchNotice, OpponentAway } from "./match-controller.js";
@@ -90,6 +92,15 @@ export interface TeamsScreen {
   readonly onBack: () => void;
 }
 
+/** La fenêtre de discussion flottante (`social/ChatDockView.vue`). */
+export interface ChatDockIsland {
+  readonly friends: readonly Friend[];
+  readonly unread: number;
+  readonly context: ChatContext;
+  /** Masquée sans être démontée : la conversation ouverte reste ouverte. */
+  readonly hidden: boolean;
+}
+
 /**
  * Où chaque îlot lit ses propriétés. Chacune est tenue par le module qui la fait vivre ;
  * `undefined` vide l'îlot.
@@ -102,11 +113,13 @@ export interface IslandSources {
   readonly deploying: () => DeploymentAnnouncement | undefined;
   readonly teams: () => TeamsScreen | undefined;
   readonly debrief: () => DebriefScreen | undefined;
+  readonly dock: () => ChatDockIsland | undefined;
 }
 
 /**
  * Les îlots Vue de la page du jeu, hors compte : l'ATH de partie, quitter la partie, fin
- * d'une partie regardée, partie trouvée, déploiement, équipes et écran de fin. Un rendu
+ * d'une partie regardée, partie trouvée, déploiement, équipes, écran de fin et fenêtre de
+ * discussion. Un rendu
  * les redessine tous — après un message comme après un changement de langue.
  */
 export class Islands {
@@ -131,6 +144,11 @@ export class Islands {
     { fullPage: true },
   );
 
+  private readonly renderDock = mountIsland<ChatDockIsland>(
+    element("chat-dock-root"),
+    ChatDockView,
+  );
+
   constructor(private readonly sources: IslandSources) {}
 
   render(): void {
@@ -144,5 +162,6 @@ export class Islands {
     this.renderDeployment(withLocale(this.sources.deploying()));
     this.renderTeams(withLocale(this.sources.teams()));
     this.renderDebrief(withLocale(this.sources.debrief()));
+    this.renderDock(withLocale(this.sources.dock()));
   }
 }

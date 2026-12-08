@@ -1,9 +1,18 @@
 import type { ChatMessage } from "@occulis/protocol";
 import { describe, expect, it } from "vitest";
-import { merged, withMessage } from "./thread.js";
+import { merged, nextReaction, withMessage, withReactions } from "./thread.js";
 
 function message(id: string, createdAt: number, body = id): ChatMessage {
-  return { id, sender: "anne", recipient: "bruno", body, createdAt, readAt: null };
+  return {
+    id,
+    sender: "anne",
+    recipient: "bruno",
+    body,
+    createdAt,
+    readAt: null,
+    share: null,
+    reactions: [],
+  };
 }
 
 describe("withMessage", () => {
@@ -28,5 +37,40 @@ describe("merged", () => {
   it("garde la version la plus récente d'un message relu", () => {
     const read = { ...message("1", 10), readAt: 15 };
     expect(merged([read], [message("1", 10)])[0]?.readAt).toBe(15);
+  });
+});
+
+describe("withReactions", () => {
+  it("remplace les réactions du seul message visé", () => {
+    const thread = [message("1", 10), message("2", 20)];
+    const next = withReactions(thread, "2", [{ player: "anne", reaction: "like" }]);
+    expect(next[0]).toBe(thread[0]);
+    expect(next[1]?.reactions).toEqual([{ player: "anne", reaction: "like" }]);
+  });
+
+  it("laisse le fil tel quel pour un message inconnu", () => {
+    const thread = [message("1", 10)];
+    expect(withReactions(thread, "x", [])).toBe(thread);
+  });
+});
+
+describe("nextReaction", () => {
+  const reacted = {
+    ...message("1", 10),
+    reactions: [
+      { player: "anne", reaction: "sad" as const },
+      { player: "bruno", reaction: "like" as const },
+    ],
+  };
+
+  it("retire la réaction déjà posée par le lecteur", () => {
+    // Le lecteur est bruno : son ami est anne.
+    expect(nextReaction(reacted, "anne", "like")).toBeNull();
+  });
+
+  it("pose ou remplace sinon, sans tenir compte de celle de l'ami", () => {
+    expect(nextReaction(reacted, "anne", "fire")).toBe("fire");
+    // Lectrice anne : la réaction « like » de bruno ne compte pas comme la sienne.
+    expect(nextReaction(reacted, "bruno", "like")).toBe("like");
   });
 });
