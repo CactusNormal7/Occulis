@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { Board } from "./board.js";
 import { type Coord, coordKey } from "./coord.js";
-import { canMeleeReach, reachableTiles } from "./movement.js";
-import type { MovementProfile } from "./pieces/index.js";
+import { reachableTiles } from "./movement.js";
+import {
+  Commander,
+  type MovementProfile,
+  Pawn,
+  diagonalLines,
+  orthogonalLines,
+} from "./pieces/index.js";
 
 const walker = (overrides: Partial<MovementProfile> = {}): MovementProfile => ({
   steps: 1,
@@ -63,13 +69,23 @@ describe("reachableTiles — verticalité (design.md 5.3)", () => {
   it("descend librement, quel que soit le dénivelé", () => {
     const board = Board.fromAscii(["90"]);
     const options = reachableTiles(board, { x: 0, y: 0 }, walker({ steps: 1 }));
-    expect(at(options, { x: 1, y: 0 })).toEqual({ coord: { x: 1, y: 0 }, cost: 1, kind: "walk" });
+    expect(at(options, { x: 1, y: 0 })).toEqual({
+      coord: { x: 1, y: 0 },
+      cost: 1,
+      kind: "walk",
+      capture: false,
+    });
   });
 
   it("monter d'un niveau consomme le tour entier", () => {
     const board = Board.fromAscii(["01"]);
     const options = reachableTiles(board, { x: 0, y: 0 }, walker({ steps: 3 }));
-    expect(at(options, { x: 1, y: 0 })).toEqual({ coord: { x: 1, y: 0 }, cost: 3, kind: "climb" });
+    expect(at(options, { x: 1, y: 0 })).toEqual({
+      coord: { x: 1, y: 0 },
+      cost: 3,
+      kind: "climb",
+      capture: false,
+    });
   });
 
   it("refuse un dénivelé de 2 niveaux ou plus", () => {
@@ -99,6 +115,34 @@ describe("reachableTiles — verticalité (design.md 5.3)", () => {
     expect(board.heightAt(position)).toBe(3);
   });
 
+  it("un déplacement long descend de 8 à 6 par des cases plus basses", () => {
+    const options = reachableTiles(Board.fromAscii(["876"]), { x: 0, y: 0 }, walker({ steps: 2 }));
+    expect(at(options, { x: 2, y: 0 })).toEqual({
+      coord: { x: 2, y: 0 },
+      cost: 2,
+      kind: "walk",
+      capture: false,
+    });
+  });
+
+  it("un déplacement long s'arrête à la première montée, même d'un niveau", () => {
+    // 8 → 5 → 6 : le pas de 5 à 6 monte, le chemin s'arrête en 5.
+    const options = reachableTiles(Board.fromAscii(["856"]), { x: 0, y: 0 }, walker({ steps: 2 }));
+    expect(at(options, { x: 1, y: 0 })?.kind).toBe("walk");
+    expect(at(options, { x: 2, y: 0 })).toBeUndefined();
+  });
+
+  it("un chemin à plat n'arrête pas un déplacement long", () => {
+    const options = reachableTiles(Board.fromAscii(["8886"]), { x: 0, y: 0 }, walker({ steps: 3 }));
+    expect(at(options, { x: 2, y: 0 })?.cost).toBe(2);
+    expect(at(options, { x: 3, y: 0 })).toEqual({
+      coord: { x: 3, y: 0 },
+      cost: 3,
+      kind: "walk",
+      capture: false,
+    });
+  });
+
   it("immobilise verticalement une pièce qui ne sait pas grimper", () => {
     const board = Board.fromAscii(["01"]);
     const options = reachableTiles(board, { x: 0, y: 0 }, walker({ canClimb: false }));
@@ -106,22 +150,142 @@ describe("reachableTiles — verticalité (design.md 5.3)", () => {
   });
 });
 
-describe("canMeleeReach", () => {
-  it("frappe librement vers le bas", () => {
-    const board = Board.fromAscii(["90"]);
-    expect(canMeleeReach(board, { x: 0, y: 0 }, { x: 1, y: 0 })).toBe(true);
+describe("reachableTiles — prise à l'arrivée", () => {
+  const at = (x: number, y: number): string => coordKey({ x, y });
+
+  it("s'arrête sur une case prenable sans la traverser", () => {
+    const board = Board.flat(5, 1);
+    const enemy = new Set([at(2, 0)]);
+    const options = reachableTiles(board, { x: 0, y: 0 }, walker({ steps: 4 }), enemy, enemy);
+
+    expect(options.get(at(2, 0))).toMatchObject({ capture: true, kind: "walk" });
+    expect(options.get(at(1, 0))).toMatchObject({ capture: false });
+    expect(options.has(at(3, 0))).toBe(false);
   });
 
-  it("frappe un niveau au-dessus", () => {
-    const board = Board.fromAscii(["01"]);
-    expect(canMeleeReach(board, { x: 0, y: 0 }, { x: 1, y: 0 })).toBe(true);
+  it("n'entre pas sur une case occupée qui n'est pas prenable", () => {
+    const board = Board.flat(3, 1);
+    const options = reachableTiles(
+      board,
+      { x: 0, y: 0 },
+      walker({ steps: 2 }),
+      new Set([at(1, 0)]),
+    );
+    expect(options.size).toBe(0);
   });
 
-  it("devient asymétrique à partir de 2 niveaux d'écart", () => {
-    const board = Board.fromAscii(["03"]);
-    const low = { x: 0, y: 0 };
-    const high = { x: 1, y: 0 };
-    expect(canMeleeReach(board, high, low)).toBe(true);
-    expect(canMeleeReach(board, low, high)).toBe(false);
+  it("suit la règle de hauteur du déplacement : aucune montée en cours de route", () => {
+    const board = Board.fromAscii(["001"]);
+    const enemy = new Set([at(2, 0)]);
+    const options = reachableTiles(board, { x: 0, y: 0 }, walker({ steps: 3 }), enemy, enemy);
+    expect(options.has(at(2, 0))).toBe(false);
+  });
+
+  it("prend en grimpant d'un niveau, collée au relief, jamais de deux", () => {
+    const enemy = new Set([at(1, 0)]);
+    const oneUp = reachableTiles(Board.fromAscii(["01"]), { x: 0, y: 0 }, walker(), enemy, enemy);
+    expect(oneUp.get(at(1, 0))).toMatchObject({ capture: true, kind: "climb" });
+
+    const twoUp = reachableTiles(Board.fromAscii(["02"]), { x: 0, y: 0 }, walker(), enemy, enemy);
+    expect(twoUp.size).toBe(0);
+  });
+
+  it("prend librement vers le bas", () => {
+    const enemy = new Set([at(1, 0)]);
+    const down = reachableTiles(Board.fromAscii(["90"]), { x: 0, y: 0 }, walker(), enemy, enemy);
+    expect(down.get(at(1, 0))).toMatchObject({ capture: true });
+  });
+});
+
+describe("reachableTiles — glissement en ligne droite", () => {
+  const rook: MovementProfile = {
+    steps: Infinity,
+    adjacency: "octile",
+    canClimb: true,
+    lines: orthogonalLines(Infinity),
+  };
+  const bishop: MovementProfile = { ...rook, lines: diagonalLines(Infinity) };
+  const keys = (options: Map<string, unknown>) => [...options.keys()].sort();
+
+  it("fait glisser la tour jusqu'au bord, sans diagonale", () => {
+    const options = reachableTiles(Board.flat(5, 5), { x: 2, y: 2 }, rook);
+    expect(options.size).toBe(8);
+    expect(at(options, { x: 2, y: 0 })?.cost).toBe(2);
+    expect(at(options, { x: 3, y: 3 })).toBeUndefined();
+  });
+
+  it("fait glisser le fou sur ses seules diagonales", () => {
+    const options = reachableTiles(Board.flat(5, 5), { x: 2, y: 2 }, bishop);
+    expect(options.size).toBe(8);
+    expect(at(options, { x: 0, y: 0 })?.cost).toBe(2);
+    expect(at(options, { x: 2, y: 3 })).toBeUndefined();
+  });
+
+  it("ne contourne rien : une pièce ou une case infranchissable arrête la ligne", () => {
+    const board = Board.fromAscii(["00000", "00~00"]);
+    const occupied = new Set([coordKey({ x: 3, y: 0 })]);
+    const options = reachableTiles(board, { x: 2, y: 1 }, rook, occupied);
+    expect(keys(options)).toEqual(["0,1", "1,1", "2,0", "3,1", "4,1"].sort());
+    const blocked = reachableTiles(board, { x: 0, y: 0 }, rook, occupied);
+    expect(at(blocked, { x: 2, y: 0 })).toBeDefined();
+    expect(at(blocked, { x: 4, y: 0 })).toBeUndefined();
+  });
+
+  it("s'arrête sur la pièce qu'elle prend, jamais au-delà", () => {
+    const board = Board.flat(5, 1);
+    const enemy = new Set([coordKey({ x: 2, y: 0 })]);
+    const options = reachableTiles(board, { x: 0, y: 0 }, rook, enemy, enemy);
+    expect(at(options, { x: 2, y: 0 })).toMatchObject({ capture: true });
+    expect(at(options, { x: 3, y: 0 })).toBeUndefined();
+  });
+
+  it("descend librement mais ne monte jamais en glissant", () => {
+    const board = Board.fromAscii(["2101"]);
+    const options = reachableTiles(board, { x: 0, y: 0 }, rook);
+    expect(keys(options)).toEqual(["1,0", "2,0"]);
+  });
+
+  it("grimpe d'un niveau sur la première case d'une ligne, comme unique mouvement", () => {
+    const board = Board.fromAscii(["0111"]);
+    const options = reachableTiles(board, { x: 0, y: 0 }, rook);
+    expect(at(options, { x: 1, y: 0 })?.kind).toBe("climb");
+    expect(at(options, { x: 2, y: 0 })).toBeUndefined();
+  });
+});
+
+describe("motifs du roster courant", () => {
+  const pattern = (profile: MovementProfile, size: number) => {
+    const center = { x: (size - 1) / 2, y: (size - 1) / 2 };
+    const options = reachableTiles(Board.flat(size, size), center, profile);
+    return Array.from({ length: size }, (_, y) =>
+      Array.from({ length: size }, (_, x) =>
+        x === center.x && y === center.y ? "R" : options.has(coordKey({ x, y })) ? "#" : ".",
+      ).join(""),
+    );
+  };
+
+  it("donne au roi le roi des échecs, plus une case en ligne droite : un rond de pixels", () => {
+    expect(pattern(new Commander().movement, 5)).toEqual([
+      "..#..",
+      ".###.",
+      "##R##",
+      ".###.",
+      "..#..",
+    ]);
+  });
+
+  it("donne au pion tout le carré de deux cases autour de lui", () => {
+    expect(pattern(new Pawn().movement, 5)).toEqual(["#####", "#####", "##R##", "#####", "#####"]);
+  });
+
+  it("refuse au roi sa seconde case quand la première est occupée", () => {
+    const occupied = new Set([coordKey({ x: 3, y: 2 })]);
+    const options = reachableTiles(
+      Board.flat(5, 5),
+      { x: 2, y: 2 },
+      new Commander().movement,
+      occupied,
+    );
+    expect(options.has(coordKey({ x: 4, y: 2 }))).toBe(false);
   });
 });
