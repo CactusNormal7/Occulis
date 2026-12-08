@@ -264,8 +264,10 @@ consomme ~20 000 fois plus, sans aucun signal fonctionnel. Voir costs.md.
 
 ## 7. Points ouverts
 
-1. **Versionnement du protocole et du ruleset** — la décision de section 1 est actée et en
-   œuvre pour le ruleset ; reste le versionnement du **protocole** du fil.
+1. ~~**Versionnement du protocole et du ruleset**~~ — **résolu, reporté dans le design doc
+   (section 8) le 2026-12-08.** Le ruleset est versionné par partie (section 1) ; le protocole
+   du fil porte `PROTOCOL_VERSION` (`packages/protocol`), annoncé par le client dans `hello`,
+   et le serveur refuse explicitement une version différente (`protocol-mismatch`).
 2. **Rattachement des hostnames de branche — mécanisme trouvé, reste à généraliser.** La
    production utilise `routes = [{ pattern = …, custom_domain = true }]`, que wrangler applique
    lui-même au déploiement : ni DNS wildcard ni appel à l'API Cloudflare. Reste à générer ce
