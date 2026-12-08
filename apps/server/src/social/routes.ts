@@ -1,10 +1,15 @@
-import type { Challenge, SocialServerMessage } from "@occulis/protocol";
+import {
+  isReaction,
+  type Challenge,
+  type ChatMessage,
+  type SocialServerMessage,
+} from "@occulis/protocol";
 import type { Auth } from "../auth/better-auth.js";
 import { guardCaller } from "../auth/guard.js";
 import { parsePage } from "../admin/paging.js";
 import { listMyMatches, readCurrentMatch, readMyMatch } from "../me/queries.js";
 import { callSocial, pushTo } from "../social-do.js";
-import { checkMessage } from "./chat.js";
+import { checkOutgoing } from "./chat.js";
 import {
   acceptRequest,
   block,
@@ -21,6 +26,8 @@ import {
   removeFriend,
   searchPlayers,
   sendRequest,
+  setReaction,
+  shareAllowed,
   unblock,
 } from "./queries.js";
 import { decideRequest } from "./relations.js";
@@ -175,14 +182,19 @@ export async function handleSocial(
 
   if (method === "POST") {
     if (rest === "/messages") {
-      const { body } = (await readBody(request)) as { body?: unknown };
-      const checked = checkMessage(body);
+      const { body, share } = (await readBody(request)) as { body?: unknown; share?: unknown };
+      const checked = checkOutgoing(body, share);
       if (!checked.ok) return failure(checked.code);
-      const message = await insertMessage(db, self, friend, checked.body, now);
+      // Présenter à un ami sa propre fiche, ou la sienne, ne lui apprend rien.
+      const shared = checked.share;
+      if (shared?.kind === "player" && (shared.playerId === self || shared.playerId === friend))
+        return failure("BAD_SHARE");
+      if (checked.share !== undefined && !(await shareAllowed(db, self, checked.share)))
+        return failure("SHARE_UNAVAILABLE");
+      const message = await insertMessage(db, self, friend, checked.body, checked.share, now);
       if (message === undefined) return failure("RATE_LIMITED");
-      const pushed: SocialServerMessage = { kind: "message", message };
       // Vers soi aussi : ses autres pages ouvertes affichent le même fil.
-      await Promise.all([pushTo(env, friend, pushed), pushTo(env, self, pushed)]);
+      await pushToBoth(env, self, friend, { kind: "message", message });
       return Response.json(message);
     }
     if (rest === "/messages/read")
@@ -210,6 +222,21 @@ export async function handleSocial(
     }
   }
 
+  const reactionTarget = rest.match(/^\/messages\/([\w-]+)\/reaction$/)?.[1];
+  if (reactionTarget !== undefined && (method === "PUT" || method === "DELETE")) {
+    // L'emprunt, en lecture seule, est déjà refusé par `guardCaller` (méthode d'écriture).
+    let reaction = null;
+    if (method === "PUT") {
+      const { reaction: raw } = (await readBody(request)) as { reaction?: unknown };
+      if (!isReaction(raw)) return failure("BAD_REACTION");
+      reaction = raw;
+    }
+    const message = await setReaction(db, self, friend, reactionTarget, reaction, now);
+    if (message === undefined) return failure("NOT_FOUND");
+    await pushToBoth(env, self, friend, reactionPush(message));
+    return Response.json(message);
+  }
+
   if (method === "DELETE" && rest === "/challenge") {
     const { cancelled } = (await (
       await callSocial(env, self, "/challenge/cancel", { to: friend })
@@ -220,6 +247,25 @@ export async function handleSocial(
   }
 
   return new Response("not found", { status: 404 });
+}
+
+function pushToBoth(
+  env: Env,
+  self: string,
+  friend: string,
+  message: SocialServerMessage,
+): Promise<unknown> {
+  return Promise.all([pushTo(env, friend, message), pushTo(env, self, message)]);
+}
+
+function reactionPush(message: ChatMessage): SocialServerMessage {
+  return {
+    kind: "reaction",
+    messageId: message.id,
+    sender: message.sender,
+    recipient: message.recipient,
+    reactions: message.reactions,
+  };
 }
 
 /** Un défi n'a de sens qu'entre deux joueurs libres : une partie en cours ne s'interrompt pas. */
@@ -237,6 +283,7 @@ function statusFor(code: string): number {
     case "UNKNOWN_PLAYER":
     case "NOT_FOUND":
     case "NO_CHALLENGE":
+    case "SHARE_UNAVAILABLE":
       return 404;
     case "NOT_FRIENDS":
     case "BLOCKED":
