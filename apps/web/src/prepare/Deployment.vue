@@ -71,6 +71,8 @@ const draft = ref<TeamDraft>(startingDraft());
 /** Le joueur a-t-il touché à l'équipe ? Tant que non, elle suit les presets qui arrivent. */
 const touched = ref(false);
 const sent = ref(false);
+/** Un refus réactive la saisie : l'envoi automatique attend que le joueur modifie l'équipe. */
+const autoSendSuppressed = ref(false);
 const compact = ref(false);
 const valid = computed(() => verdict(ruleset.value, props.deployment.zone, draft.value).ok);
 
@@ -88,6 +90,7 @@ const status = computed(() => {
 
 function edit(next: TeamDraft) {
   touched.value = true;
+  autoSendSuppressed.value = false;
   draft.value = next;
 }
 
@@ -116,13 +119,20 @@ watch(
 watch(
   () => props.rejection,
   (rejection) => {
-    if (rejection !== undefined) sent.value = false;
+    if (rejection !== undefined) {
+      sent.value = false;
+      autoSendSuppressed.value = true;
+    }
   },
 );
 
 // À l'échéance, une équipe valide part d'elle-même.
-watch([remaining, valid, locked, sent], () => {
-  if (shouldAutoSend(remaining.value, valid.value, locked.value, sent.value)) send();
+watch([remaining, valid, locked, sent, autoSendSuppressed], () => {
+  if (
+    shouldAutoSend(remaining.value, valid.value, locked.value, sent.value, autoSendSuppressed.value)
+  ) {
+    send();
+  }
 });
 
 const compactTimer = setTimeout(() => (compact.value = true), REVEAL_MS);
