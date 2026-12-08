@@ -136,7 +136,7 @@ l'attribut `data-tip`. Toutes les animations s'éteignent sous `prefers-reduced-
 | Mise en page       | `Card` (avec `id` d'ancre), `CardGrid`, `CardColumn`, `PageHead`, `BackLink`, `Hero`, `Toolbar`, `ToolbarText`, `TopBar`, `Wordmark`, `Note`                                                                                                                                                                                                                                                                                                                                                                 |
 | Données            | `StatTile`, `StatTileGrid`, `Stat`, `StatGrid`, `FactStrip`, `DefinitionList`, `Table`, `Pager`, `List`, `ListRow`, `MoveList`                                                                                                                                                                                                                                                                                                                                                                               |
 | Fenêtres           | `Dialog` (`cancelLabel`, et `dismissible={false}` : ni croix, ni Échap, ni voile — pour une question qui attend une réponse)                                                                                                                                                                                                                                                                                                                                                                                 |
-| Messages           | `MessageThread` (fil entre deux personnes), `MessageComposer` (champ d'écriture)                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Messages           | `MessageThread` (fil entre deux personnes, réactions), `MessageComposer` (champ d'écriture), `MessageShare` (ce qu'un message partage), `ChatDock` (fenêtre de discussion flottante)                                                                                                                                                                                                                                                                                                                         |
 | Vitrine            | Les briques d'une page qui montre la charte — le design system du back-office : `CodeBlock` (code en monospace système, défilant), `Swatch` (échantillon, modifiable, quand il reçoit `onChange`, par le sélecteur de couleur du système) et `SwatchGrid`, `Specimen` (un token montré par son effet), `Stage` (cadre d'un aperçu vivant, titre et actions), `Prose` (texte rédigé : titres, listes, code), `NavList` (table des matières par sections), `AsideLayout` (colonne étroite collante et contenu) |
 
 Quelques comportements à connaître :
@@ -222,13 +222,24 @@ Quelques comportements à connaître :
   section « Chargement et premier rendu » de `engine.md`). `withCriticalHead(html)` le place juste après la
   déclaration d'encodage, donc avant toute feuille et tout script.
 - **`MessageThread`** aligne à droite les messages du lecteur (`mine`), au trait franc, et ceux
-  de l'autre à gauche ; aucun aplat. Il reste calé sur le dernier message à chaque arrivée, et
-  `more` porte le geste qui charge les plus anciens. C'est un `role="log"`.
-- **`MessageComposer`** : Entrée envoie, Maj+Entrée passe à la ligne ; `onSend` (une propriété)
+  de l'autre à gauche ; aucun aplat. Il s'ouvre sur le dernier message et y reste calé à chaque arrivée, en faisant défiler le fil seul, jamais la page, et
+  `more` porte le geste qui charge les plus anciens. C'est un `role="log"`. L'emplacement
+  `attachment` (portée `message`) porte ce qu'un message partage ; un message au texte vide
+  n'ouvre pas de paragraphe. Avec `onReact`, chaque message montre ses réactions
+  (`ThreadReaction`, pastilles comptées, `aria-pressed` pour celle du lecteur) et un bouton,
+  visible au survol ou au clavier, qui ouvre la palette `reactionChoices` ; l'appelant décide
+  de poser ou de retirer.
+- **`MessageShare`** : un cadre en pointillé, une icône, un titre, une précision et, à droite,
+  les gestes ; `muted` pour ce qui n'existe plus.
+- **`ChatDock`** : fixé en bas à gauche (les toasts tiennent le coin droit) ; replié, un bouton
+  dont le libellé porte les non-lus (`attention`) ; déplié, un panneau à en-tête (emplacement
+  `head`, titre, croix) dont le corps défile.
+- **`MessageComposer`** : Entrée envoie, Maj+Entrée passe à la ligne ; l'emplacement `start`
+  porte un geste à gauche du champ (partager) ; `onSend` (une propriété)
   rend vrai pour
   vider le champ, faux pour garder le texte d'un envoi refusé. Indication et bouton viennent de
   `ui.messagePlaceholder` et `ui.send` faute de `placeholder` / `sendLabel`.
-- Les icônes `userPlus` et `message` servent au système d'amis ; leur liste est recopiée dans
+- Les icônes `userPlus`, `message`, `share` et `react` servent au système d'amis ; leur liste est recopiée dans
   `.design-sync/config.json` (`dtsPropsFor`).
 - Toutes les props optionnelles acceptent `undefined` (`exactOptionalPropertyTypes`).
 - **Un geste dont la présence change le rendu est une propriété `on…`, pas un événement** :

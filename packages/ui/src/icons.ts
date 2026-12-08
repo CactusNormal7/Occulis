@@ -25,6 +25,14 @@ export const ICONS = {
     { d: "M19 14v6M16 17h6" },
   ],
   message: [{ d: "M4 5h16v11H9l-5 4z" }],
+  /** Partager : une flèche qui sort de son cadre. */
+  share: [{ d: "M12 15V3" }, { d: "M7 8l5-5 5 5" }, { d: "M5 12v9h14v-9" }],
+  /** Réagir à un message : un visage au trait. */
+  react: [
+    { circle: [12, 12, 9] },
+    { d: "M8.5 14.5c1.8 2 5.2 2 7 0" },
+    { d: "M9 9.5h.01M15 9.5h.01" },
+  ],
   link: [
     { d: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" },
     { d: "M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" },

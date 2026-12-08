@@ -99,6 +99,8 @@ export { default as MoveList } from "./components/MoveList.vue";
 export { default as Dialog } from "./components/Dialog.vue";
 export { default as MessageThread } from "./components/MessageThread.vue";
 export { default as MessageComposer } from "./components/MessageComposer.vue";
+export { default as MessageShare } from "./components/MessageShare.vue";
+export { default as ChatDock } from "./components/ChatDock.vue";
 
 // Vitrine de la charte (le design system du back-office)
 export { default as CodeBlock } from "./components/CodeBlock.vue";

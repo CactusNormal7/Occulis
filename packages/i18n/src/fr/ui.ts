@@ -10,6 +10,7 @@ export const ui: Messages["ui"] = {
   messagePlaceholder: "Écrire un message…",
   send: "Envoyer",
   noMessages: "Aucun message.",
+  react: "Réagir",
   empty: "Rien à afficher.",
   loading: "Chargement…",
   pager: {

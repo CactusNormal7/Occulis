@@ -11,7 +11,16 @@ import type { FriendsOverview, SocialServerMessage } from "@occulis/protocol";
 import { useMessages, useToast } from "@occulis/ui";
 import { loadCache } from "../load/cache.js";
 import { openSocial } from "../net/social-channel.js";
-import { EMPTY_SOCIAL, receive, withOverview, type SocialState } from "../social/model.js";
+import * as friendsApi from "../social/api.js";
+import type { ChatContext } from "../social/chat-context.js";
+import {
+  EMPTY_SOCIAL,
+  readAll,
+  receive,
+  relationTo,
+  withOverview,
+  type SocialState,
+} from "../social/model.js";
 import * as R from "./resources.js";
 
 /**
@@ -112,4 +121,33 @@ export function useFriendAct(): (
       notify(outcome.ok ? done : outcome.message, outcome.ok);
       reload();
     });
+}
+
+/**
+ * Ce qu'une conversation demande à la page de profil (`social/chat-context.ts`). Pas de
+ * `watch` : une partie se regarde depuis le jeu, vers lequel la conversation renvoie.
+ */
+export function useChatContext(readOnly: () => boolean): ChatContext {
+  return chatContextOf(useSocial(), readOnly);
+}
+
+/** Le même contexte, pour la page qui tient l'état social et ne peut donc pas l'injecter. */
+export function chatContextOf(social: Social, readOnly: () => boolean): ChatContext {
+  return {
+    get readOnly() {
+      return readOnly();
+    },
+    listen: social.listen,
+    markRead: (friendId) => {
+      void friendsApi.markRead(friendId);
+      social.update((current) => readAll(current, friendId));
+    },
+    relation: (playerId) => relationTo(social.state.value, playerId),
+    friends: () => social.state.value.overview?.friends ?? [],
+    requestFriend: async (playerId) => {
+      const outcome = await friendsApi.requestFriend(playerId);
+      social.reload();
+      return outcome.ok ? undefined : outcome.message;
+    },
+  };
 }
