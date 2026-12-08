@@ -90,6 +90,19 @@ function onCancel() {
 function onBackdropClick(event: MouseEvent) {
   if (props.dismissible && event.target === dialog.value) void close();
 }
+
+/**
+ * Chrome peut fermer un `<dialog>` modal sans déclencher `cancel` (close watchers). Si la
+ * fenêtre doit rester ouverte, on la remonte tout de suite sans passer par `emit('close')`.
+ */
+function onNativeClose() {
+  if (props.dismissible || !props.open || closing.value) return;
+  const element = dialog.value;
+  if (element === null || element.open) return;
+  element.showModal();
+  closing.value = false;
+  void revealWindow(element);
+}
 </script>
 
 <template>
@@ -98,6 +111,7 @@ function onBackdropClick(event: MouseEvent) {
     :aria-labelledby="titleId"
     :class="['occ-dialog', { 'occ-dialog--closing': closing }]"
     @cancel.prevent="onCancel"
+    @close="onNativeClose"
     @click="onBackdropClick"
   >
     <form @submit.prevent="submit">
