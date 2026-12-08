@@ -222,7 +222,7 @@ Quelques comportements à connaître :
   section « Chargement et premier rendu » de `engine.md`). `withCriticalHead(html)` le place juste après la
   déclaration d'encodage, donc avant toute feuille et tout script.
 - **`MessageThread`** aligne à droite les messages du lecteur (`mine`), au trait franc, et ceux
-  de l'autre à gauche ; aucun aplat. Il reste calé sur le dernier message à chaque arrivée, et
+  de l'autre à gauche ; aucun aplat. Il s'ouvre sur le dernier message et y reste calé à chaque arrivée, en faisant défiler le fil seul, jamais la page, et
   `more` porte le geste qui charge les plus anciens. C'est un `role="log"`. L'emplacement
   `attachment` (portée `message`) porte ce qu'un message partage ; un message au texte vide
   n'ouvre pas de paragraphe. Avec `onReact`, chaque message montre ses réactions

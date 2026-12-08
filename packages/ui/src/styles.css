@@ -1803,6 +1803,7 @@ select.occ-input option {
 }
 
 .occ-thread__message {
+  position: relative;
   display: grid;
   gap: 2px;
   align-self: flex-start;
@@ -1833,7 +1834,6 @@ select.occ-input option {
 }
 
 .occ-thread__reactions {
-  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1844,13 +1844,27 @@ select.occ-input option {
   justify-content: flex-end;
 }
 
-/* Le bouton qui ouvre la palette ne se montre qu'au survol ou au clavier : un fil chargé
-   de visages vides serait illisible. */
+.occ-thread__message--mine .occ-reaction-palette {
+  right: 0;
+  left: auto;
+}
+
+/* Le bouton qui ouvre la palette ne se montre qu'au survol ou au clavier, à côté du
+   message et hors du flux : un fil chargé de visages vides, ou de lignes réservées pour
+   eux, serait illisible. */
 .occ-thread__react {
+  position: absolute;
+  top: var(--occ-space-1);
+  right: calc(-24px - var(--occ-space-1));
   width: 24px;
   height: 24px;
   opacity: 0;
   transition: opacity var(--occ-fast);
+}
+
+.occ-thread__message--mine .occ-thread__react {
+  right: auto;
+  left: calc(-24px - var(--occ-space-1));
 }
 
 .occ-thread__message:hover .occ-thread__react,
@@ -1887,7 +1901,13 @@ select.occ-input option {
   cursor: default;
 }
 
+/* La palette se pose sur le bas du message lui-même : au-dessus ou au-dessous, le premier
+   ou le dernier message d'un fil qui défile la verrait coupée. */
 .occ-reaction-palette {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
   display: flex;
   gap: var(--occ-space-1);
   padding: var(--occ-space-1);
@@ -1897,6 +1917,7 @@ select.occ-input option {
 
 .occ-share {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--occ-space-3);
   padding: var(--occ-space-2) var(--occ-space-3);
@@ -1909,9 +1930,11 @@ select.occ-input option {
   color: var(--occ-ink-dim);
 }
 
+/* En colonne étroite (la fenêtre flottante), les gestes passent sous le titre plutôt que
+   de l'écraser mot par mot. */
 .occ-share__text {
   display: grid;
-  flex: 1;
+  flex: 1 1 8rem;
   gap: 2px;
   min-width: 0;
 }
@@ -1996,8 +2019,10 @@ select.occ-input option {
   overflow-y: auto;
 }
 
+/* Dans la fenêtre, c'est le fil qui défile : le champ d'écriture reste en bas. */
 .occ-dock__body .occ-thread {
   flex: 1;
+  min-height: 0;
   max-height: none;
 }
 

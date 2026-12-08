@@ -10,7 +10,7 @@
  * palette `reactionChoices`. Une pastille déjà posée par le lecteur se retire d'un clic :
  * c'est à l'appelant de décider, à partir de la clé reçue, s'il pose ou retire.
  */
-import { computed, ref, useTemplateRef, watch } from "vue";
+import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useMessages } from "../composables/locale.js";
 import type { ReactionChoice, ThreadMessage } from "../types.js";
 import EmptyState from "./EmptyState.vue";
@@ -36,15 +36,22 @@ defineSlots<{
 }>();
 
 const text = useMessages();
-const end = useTemplateRef<HTMLDivElement>("end");
+const log = useTemplateRef<HTMLDivElement>("log");
 const lastId = computed(() => props.messages[props.messages.length - 1]?.id);
 /** Le message dont la palette est ouverte. */
 const picking = ref<string | undefined>(undefined);
 
-watch(lastId, () => end.value?.scrollIntoView?.({ block: "nearest" }), {
-  flush: "post",
-  immediate: true,
-});
+/**
+ * Le fil défile seul jusqu'au dernier message : à l'ouverture, puis à chaque arrivée. Il
+ * se fait défiler lui-même, sans emporter la page qui le contient.
+ */
+function scrollToEnd() {
+  const element = log.value;
+  if (element !== null) element.scrollTop = element.scrollHeight;
+}
+
+onMounted(scrollToEnd);
+watch(lastId, scrollToEnd, { flush: "post" });
 
 function choose(messageId: string, key: string) {
   picking.value = undefined;
@@ -62,7 +69,7 @@ function chipLabel(label: string, count: number) {
 
 <template>
   <EmptyState v-if="messages.length === 0">{{ empty ?? text.ui.noMessages }}</EmptyState>
-  <div v-else class="occ-thread" role="log" aria-live="polite">
+  <div v-else ref="log" class="occ-thread" role="log" aria-live="polite">
     <slot name="more" />
     <div
       v-for="message in messages"
@@ -113,6 +120,5 @@ function chipLabel(label: string, count: number) {
         </div>
       </div>
     </div>
-    <div ref="end" />
   </div>
 </template>
