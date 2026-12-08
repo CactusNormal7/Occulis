@@ -129,13 +129,7 @@ watch(
 // À l'échéance, une équipe valide part d'elle-même.
 watch([remaining, valid, locked, sent, autoSendSuppressed], () => {
   if (
-    shouldAutoSend(
-      remaining.value,
-      valid.value,
-      locked.value,
-      sent.value,
-      autoSendSuppressed.value,
-    )
+    shouldAutoSend(remaining.value, valid.value, locked.value, sent.value, autoSendSuppressed.value)
   ) {
     send();
   }
