@@ -89,7 +89,8 @@ Vue) ; et aucune couleur en dur hors de `tokens.ts`, script des composants `.vue
 `packages/core`, `packages/protocol` et les modules purs d'`apps/web` (liste dans son
 `vitest.config.ts`) : sous le seuil, le test échoue. Les seuils sont ceux mesurés à leur
 introduction, recalés le 2026-10-21 sur la mesure de vitest 4 (qui compte autrement, par
-l'arbre syntaxique) : un plancher qui ne fait que monter. Les doublons iCloud `* 2.*` en
+l'arbre syntaxique), puis remontés pour `packages/core` le 2026-12-08 (lignes 98, branches
+93, fonctions 98) : un plancher qui ne fait que monter. Les doublons iCloud `* 2.*` en
 sont exclus, sans quoi ils compteraient à 0 %. Le serveur n'en a pas : ses suites
 tournent dans workerd, où la couverture v8 ne s'applique pas, et ses Durable Objects sont
 éprouvés par les tests d'intégration.
