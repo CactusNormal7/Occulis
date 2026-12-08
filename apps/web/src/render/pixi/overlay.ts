@@ -151,7 +151,8 @@ function drawDestination(
     MOTION_FX.cascadeMs,
   );
   if (open <= 0) return;
-  if (selection.captures.has(coordKey(coord))) {
+  const key = coordKey(coord);
+  if (selection.captures.has(key)) {
     // Une prise : la case entière se cerne d'un trait plein, sans gemme — la pièce
     // adverse qui s'y tient reste lisible, et la case ne se confond pas avec une case libre.
     g.poly(scaled(quad, Math.min(1, open)))
@@ -163,16 +164,22 @@ function drawDestination(
       });
     return;
   }
+  const destinationColor = selection.climbs.has(key) ? look().state.climb : style.destination;
+  const destinationWidth = selection.climbs.has(key) ? style.pieceWidth : style.destinationWidth;
+  const destinationStrokeAlpha = selection.climbs.has(key)
+    ? Math.min(1, open)
+    : style.destinationStrokeAlpha * Math.min(1, open);
   g.poly(scaled(quad, Math.min(1, open)))
     .fill({
-      color: style.destination,
+      color: destinationColor,
       alpha: lerp(style.destinationFillAlpha, glow) * Math.min(1, open),
     })
     .stroke({
-      width: style.destinationWidth * px,
-      color: style.destination,
-      alpha: style.destinationStrokeAlpha * Math.min(1, open),
+      width: destinationWidth * px,
+      color: destinationColor,
+      alpha: destinationStrokeAlpha,
     });
+  if (selection.climbs.has(key)) return;
   // La gemme centrale : elle jaillit un peu trop grande, puis se pose.
   g.poly(scaled(quad, style.destinationGem * open)).fill({
     color: style.destination,
