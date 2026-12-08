@@ -27,9 +27,7 @@ describe("anonymizePlayerBatch", () => {
     expect(update?.args[1]).toBe(handleKey(handle));
     expect(update?.args[3]).toBe(playerId);
     expect(
-      bound.some(
-        (s) => s.sql.includes("DELETE FROM team_presets") && s.args[0] === playerId,
-      ),
+      bound.some((s) => s.sql.includes("DELETE FROM team_presets") && s.args[0] === playerId),
     ).toBe(true);
   });
 });

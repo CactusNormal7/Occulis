@@ -6,10 +6,7 @@ import { forgetPlayer } from "../social/queries.js";
  * devient anonyme, les relations et les presets partent. Pur pour les tests ; s'exécute
  * en `user.delete.after`, une fois la ligne `users` effacée.
  */
-export function anonymizePlayerBatch(
-  db: D1Database,
-  playerId: string,
-): D1PreparedStatement[] {
+export function anonymizePlayerBatch(db: D1Database, playerId: string): D1PreparedStatement[] {
   const handle = anonymousHandle(playerId);
   return [
     db
