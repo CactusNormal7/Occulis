@@ -2,6 +2,7 @@ import { trapSprungBy, trapTargets } from "./abilities/trap.js";
 import { type Coord, type CoordKey, coordEquals, coordKey } from "./coord.js";
 import { type Piece, type PieceId, type PlayerId, opponentOf } from "./pieces/index.js";
 import { leavesKingExposed, outcomeOf, project, tickDrawClock } from "./endgame.js";
+import { type MoveKind, type MoveOption } from "./movement.js";
 import { type Result, err, ok } from "./result.js";
 import { type GameState, occupancy, piecesOf } from "./state.js";
 
@@ -23,7 +24,16 @@ import { type GameState, occupancy, piecesOf } from "./state.js";
  * abandonne ; absent — tous les logs d'avant —, c'est le joueur au trait.
  */
 export type Action =
-  | { readonly kind: "move"; readonly pieceId: PieceId; readonly to: Coord }
+  | {
+      readonly kind: "move";
+      readonly pieceId: PieceId;
+      readonly to: Coord;
+      /**
+       * Présent dans la liste des coups légaux transmise au client (`viewFor`), jamais
+       * dans le log ni dans un coup reçu du réseau : grimper consomme le tour entier.
+       */
+      readonly step?: MoveKind;
+    }
   | { readonly kind: "ability"; readonly pieceId: PieceId; readonly target: Coord }
   | { readonly kind: "resign"; readonly player?: PlayerId | undefined };
 
@@ -69,20 +79,32 @@ function capturableBy(state: GameState, piece: Piece): Set<CoordKey> {
  * C'est le type de la pièce qui répond (`destinationsFrom`, `capturesFrom`) ; rien n'est
  * recalculé ici à partir d'une portée.
  */
+function movementOptionsFor(
+  state: GameState,
+  piece: Piece,
+  occupied: ReadonlySet<CoordKey>,
+): Map<CoordKey, MoveOption> {
+  const type = state.ruleset.typeOf(piece);
+  const others = occupancyWithout(occupied, piece);
+
+  const options = new Map<CoordKey, MoveOption>();
+  for (const option of type.destinationsFrom(state.board, piece.coord, others).values()) {
+    options.set(coordKey(option.coord), option);
+  }
+  const targets = capturableBy(state, piece);
+  for (const option of type.capturesFrom(state.board, piece.coord, others, targets).values()) {
+    options.set(coordKey(option.coord), option);
+  }
+  return options;
+}
+
 function destinationsFor(
   state: GameState,
   piece: Piece,
   occupied: ReadonlySet<CoordKey>,
 ): Map<CoordKey, Coord> {
-  const type = state.ruleset.typeOf(piece);
-  const others = occupancyWithout(occupied, piece);
-
   const destinations = new Map<CoordKey, Coord>();
-  for (const option of type.destinationsFrom(state.board, piece.coord, others).values()) {
-    destinations.set(coordKey(option.coord), option.coord);
-  }
-  const targets = capturableBy(state, piece);
-  for (const option of type.capturesFrom(state.board, piece.coord, others, targets).values()) {
+  for (const option of movementOptionsFor(state, piece, occupied).values()) {
     destinations.set(coordKey(option.coord), option.coord);
   }
   return destinations;
@@ -124,8 +146,9 @@ function candidateActions(
   occupied: ReadonlySet<CoordKey>,
 ): Action[] {
   const actions: Action[] = [];
-  for (const to of destinationsFor(state, piece, occupied).values()) {
-    actions.push({ kind: "move", pieceId: piece.id, to });
+  for (const option of movementOptionsFor(state, piece, occupied).values()) {
+    const move: MoveAction = { kind: "move", pieceId: piece.id, to: option.coord };
+    actions.push(option.kind === "climb" ? { ...move, step: "climb" } : move);
   }
   for (const target of abilityTargetsFor(state, piece, occupied)) {
     actions.push({ kind: "ability", pieceId: piece.id, target });
@@ -187,6 +210,9 @@ export function validateAction(state: GameState, action: Action): Result<Action,
   }
   if (isForbidden(state, piece.id, landingOf(piece, action))) {
     return err({ code: "leaves-king-exposed" });
+  }
+  if (action.kind === "move" && action.step !== undefined) {
+    return ok({ kind: "move", pieceId: action.pieceId, to: action.to });
   }
   return ok(action);
 }

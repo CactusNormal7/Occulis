@@ -1021,7 +1021,7 @@ ajout. Le paquet ne contient que des types et la conversion de sérialisation �
 règle de jeu (elle vit dans `@occulis/core`), aucun transport (il vit dans chaque app).
 
 ```ts
-const PROTOCOL_VERSION = 10; // 10 : action `ability`, pièges du destinataire dans la vue
+const PROTOCOL_VERSION = 11; // 11 : `step: "climb"` sur les déplacements de `legalActions`
 
 type ClientMessage =
   | { kind: "hello"; protocol: number }
@@ -1115,6 +1115,10 @@ La version est passée de 8 à 9 avec l'ATH « Bandeaux » : `players` (les plaq
 camps, à chaque `hello`), `opponent-presence` (départ et retour de l'adversaire), et quatre
 champs de `WireView` — `journal` (les coups tels que le destinataire les a vus),
 `rosters`, `sinceCapture` et `noCaptureLimit` (`docs/technical/core.md`, `fog.ts`).
+
+La version est passée de 10 à 11 avec le marquage des montées : les entrées
+`{ kind: "move", …, step: "climb" }` dans `legalActions` transmises par chaque `view`
+(champ optionnel, absent du log et des coups envoyés par le client).
 
 La version est passée de 5 à 6 avec les spectateurs (`watching`, `spectators`). Le canal
 social (`SocialClientMessage` / `SocialServerMessage`, `packages/protocol/src/social.ts`)
