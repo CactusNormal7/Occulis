@@ -33,7 +33,7 @@ Invariants dans [docs/architecture.md](../architecture.md#invariants) (détermin
 | `apps/server/src/social/routes.ts`        | `/api/friends/*`, `/api/players/search`, `/api/blocks/*` : amis, demandes, blocage, fiche, messages, défis                    |
 | `apps/server/src/social/queries.ts`       | Les requêtes D1 du système d'amis, **bornées au joueur de la session**                                                        |
 | `apps/server/src/social/relations.ts`     | **Pur** — paire canonique, relation affichée, décision d'une demande, garde du spectateur                                     |
-| `apps/server/src/social/chat.ts`          | **Pur** — validation d'un message, constantes de débit et de rétention                                                        |
+| `apps/server/src/social/chat.ts`          | **Pur** — validation d'un message et d'un partage (`checkOutgoing()`), constantes de débit et de rétention                    |
 | `apps/server/src/social/search.ts`        | **Pur** — bornes d'une recherche par préfixe de pseudo                                                                        |
 | `apps/server/src/auth/guard.ts`           | `guardCaller()` — la garde commune de `/api/me/*` et des routes d'amis                                                        |
 | `apps/server/src/match-setup.ts`          | Création d'une partie : ligne D1, jetons de siège, cartes des joueurs, init du DO                                             |
@@ -959,8 +959,9 @@ _l'autre_ joueur ; chaque requête de `social/queries.ts` reprend celui de la se
 | `/api/friends/:id`                              | `GET`             | `readFriendProfile()`                                       | `FriendProfile` — pseudo, présence, ami depuis, réglage spectateurs, bilan                                                                               |
 | `/api/friends/:id/matches`                      | `GET`             | `listMyMatches()` **sur l'ami**                             | `MeMatchPage`, de son point de vue                                                                                                                       |
 | `/api/friends/:id/matches/:matchId`             | `GET`             | `readMyMatch()` **sur l'ami**                               | `MeMatchDetail` (partie révélée en entier), 409 en cours, 404 hors de ses parties                                                                        |
-| `/api/friends/:id/messages?before=`             | `GET`             | `listMessages()`                                            | `ChatPage` — 50 messages, du plus ancien au plus récent, `hasMore`                                                                                       |
-| `/api/friends/:id/messages`                     | `POST`            | `checkMessage()` puis `insertMessage()`                     | `ChatMessage` ; 400 `MESSAGE_EMPTY` / `MESSAGE_TOO_LONG`, 429 `RATE_LIMITED`                                                                             |
+| `/api/friends/:id/messages?before=`             | `GET`             | `listMessages()`                                            | `ChatPage` — 50 messages, du plus ancien au plus récent, `hasMore` ; chacun avec son partage relu (`share`) et ses réactions                             |
+| `/api/friends/:id/messages`                     | `POST`            | `checkOutgoing()`, `shareAllowed()`, puis `insertMessage()` | `ChatMessage` ; `{ body?, share? }`, 400 `MESSAGE_EMPTY` / `MESSAGE_TOO_LONG` / `BAD_SHARE`, 404 `SHARE_UNAVAILABLE`, 429 `RATE_LIMITED`                 |
+| `/api/friends/:id/messages/:messageId/reaction` | `PUT` / `DELETE`  | `setReaction()`                                             | `ChatMessage` aux réactions à jour ; `PUT { reaction }` pose ou remplace, `DELETE` retire ; 400 `BAD_REACTION`, 404 hors du fil des deux amis            |
 | `/api/friends/:id/messages/read`                | `POST`            | `markRead()`                                                | `{ read: n }`                                                                                                                                            |
 | `/api/friends/:id/challenge`                    | `POST` / `DELETE` | `SocialDO` de l'appelant                                    | Lancer (409 `GAME_CLOSED` sans le jeu ouvert, 409 `IN_MATCH` si l'un des deux est en partie) / retirer un défi                                           |
 | `/api/friends/:id/challenge/accept`, `/decline` | `POST`            | `SocialDO` de l'ami                                         | Accepter (`{ matchId }`, 404 `NO_CHALLENGE`, 409 `IN_MATCH`) / refuser                                                                                   |
@@ -985,6 +986,19 @@ Points de fonctionnement :
   `insertMessage()`), comme le délai de pseudo : deux envois simultanés ne passent pas tous
   les deux. `checkMessage()` normalise en NFKC, retire les caractères de contrôle, resserre
   les lignes vides et borne à 500 caractères.
+- **Un message peut partager** (`share`) un replay ou la partie en cours **de l'expéditeur**,
+  ou la fiche d'un joueur ; un partage seul part sans texte (`checkOutgoing()`) et compte
+  dans le débit comme un message. `shareAllowed()` exige une partie à soi (finie pour un
+  replay, en cours sinon), ou un joueur avec compte qui ne vous a pas bloqué — même refus
+  `SHARE_UNAVAILABLE` qu'un inconnu, pour ne pas trahir le blocage ; ni soi ni l'ami ne se
+  présentent (`BAD_SHARE`). **Seule la référence est écrite** (`share_kind`, `share_ref`) :
+  adversaire, résultat, fin de partie, réglage des spectateurs et pseudo sont relus à chaque
+  lecture (`MESSAGE_SELECT`, `sharedItemOf()`), et ce qui n'existe plus se lit `gone`.
+- **Une réaction par joueur et par message**, dans la palette fixe `REACTIONS`
+  (`@occulis/protocol`) ; seuls les deux amis du fil réagissent (`setReaction()` vérifie le
+  fil dans l'écriture même). Une réaction ne compte pas comme un non-lu et n'est pas bornée
+  en débit. Chaque changement pousse `reaction` (le message, son fil, ses réactions) aux
+  deux amis, comme `message`.
 - **La fiche d'un ami réutilise les requêtes du profil** (`listMyMatches()`,
   `readMyMatch()`, `recordStatement()`) avec son identifiant : on voit ses parties comme
   il les voit lui-même, jamais davantage.
@@ -1251,6 +1265,14 @@ avec elles que le log se rejoue) et `rating_change_a` / `rating_change_b`. `play
 `ScenarioSnapshot`) ; `NULL` pour les parties d'avant, qui repartent du registre. Seules
 les requêtes de détail la lisent (`MATCH_DETAIL_COLUMNS`) : quelques kilo-octets par
 partie, inutiles à une liste.
+
+### `migrations/0013_chat_update.sql`
+
+Écrite à la main. `messages` gagne `share_kind` (`replay`, `live` ou `player`, `CHECK`) et
+`share_ref`, la seule référence de ce qu'un message partage. Table `message_reactions`, une
+ligne par message et par joueur (clé primaire), **`ON DELETE CASCADE`** sur le message : la
+purge des 90 jours et la suppression d'un compte emportent les réactions avec les messages
+(`forgetPlayer()` efface en plus celles du joueur supprimé).
 
 ### `migrations/0012_match_debrief.sql`
 
