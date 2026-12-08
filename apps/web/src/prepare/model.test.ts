@@ -33,6 +33,7 @@ describe("compte à rebours", () => {
     expect(shouldAutoSend(1000, false, false, false)).toBe(false);
     expect(shouldAutoSend(1000, true, true, false)).toBe(false);
     expect(shouldAutoSend(1000, true, false, true)).toBe(false);
+    expect(shouldAutoSend(1000, true, false, false, true)).toBe(false);
   });
 });
 

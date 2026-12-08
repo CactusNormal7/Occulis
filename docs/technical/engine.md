@@ -1107,8 +1107,9 @@ pour que sa zone se présente comme celle du camp A. Le clic passe par `tileAt()
   L'équipe préchargée est le preset par défaut s'il est jouable ici, sinon celle de la
   carte (`initialTeam()`) — remplacée à l'arrivée des presets tant que le joueur n'a touché
   à rien. **Juste avant l'échéance** (`AUTO_SEND_MS`, 1,5 s), un brouillon complet et
-  valide part de lui-même (`shouldAutoSend()`). Un refus du serveur s'affiche et rend la
-  main.
+  valide part de lui-même (`shouldAutoSend()`). Un refus du serveur s'affiche, rend la
+  main et **suspend** cet envoi automatique jusqu'à ce que le joueur modifie l'équipe ou
+  appuie sur Verrouiller.
 - **Le temps** : le serveur envoie un temps restant et non une échéance ;
   `remainingAt()` le décompte depuis l'arrivée du message sur l'horloge du client
   (`performance.now()`), et `useRemaining()` le réévalue quatre fois par seconde. Les

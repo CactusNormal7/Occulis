@@ -31,8 +31,12 @@ export function shouldAutoSend(
   valid: boolean,
   locked: boolean,
   sent: boolean,
+  /** Après un refus serveur : ne pas renvoyer en boucle tant que le joueur n'a pas retouché l'équipe. */
+  autoSendSuppressed = false,
 ): boolean {
-  return remaining <= AUTO_SEND_MS && valid && !locked && !sent;
+  return (
+    remaining <= AUTO_SEND_MS && valid && !locked && !sent && !autoSendSuppressed
+  );
 }
 
 /** Les presets jouables dans cette partie : valides, et préparés pour sa carte et ses règles. */
