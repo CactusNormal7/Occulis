@@ -5,12 +5,13 @@ import { anonymizePlayerBatch } from "./anonymize-player.js";
 describe("anonymizePlayerBatch", () => {
   it("anonymise le pseudo et supprime relations et presets", () => {
     const playerId = "0d6c1e7a-1234-4b2c-9f00-aa11bb22cc33";
+    const bound: { sql: string; args: unknown[] }[] = [];
     const db = {
       prepare(sql: string) {
         return {
-          sql,
           bind(...args: unknown[]) {
-            return { sql, args };
+            bound.push({ sql, args });
+            return {} as D1PreparedStatement;
           },
         };
       },
@@ -20,16 +21,14 @@ describe("anonymizePlayerBatch", () => {
     const handle = anonymousHandle(playerId);
 
     expect(statements.length).toBeGreaterThan(2);
-    const update = statements[0] as { sql: string; args: unknown[] };
-    expect(update.sql).toContain("UPDATE players");
-    expect(update.args[0]).toBe(handle);
-    expect(update.args[1]).toBe(handleKey(handle));
-    expect(update.args[3]).toBe(playerId);
+    const update = bound[0];
+    expect(update?.sql).toContain("UPDATE players");
+    expect(update?.args[0]).toBe(handle);
+    expect(update?.args[1]).toBe(handleKey(handle));
+    expect(update?.args[3]).toBe(playerId);
     expect(
-      statements.some(
-        (s) =>
-          (s as { sql: string }).sql.includes("DELETE FROM team_presets") &&
-          (s as { args: unknown[] }).args[0] === playerId,
+      bound.some(
+        (s) => s.sql.includes("DELETE FROM team_presets") && s.args[0] === playerId,
       ),
     ).toBe(true);
   });
