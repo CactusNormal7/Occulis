@@ -1,0 +1,225 @@
+/*
+ * Le Codex (`CodexScreen.vue`), sur le gabarit du menu (`.screen--menu` de `ui/ui.css`) :
+ * le titre et les entrées à gauche, restés en place pendant que le contenu défile à
+ * droite. Chaque pièce : son glyphe et le schéma des cases qu'elle atteint, puis son nom,
+ * sa description et ses chiffres.
+ *
+ * Toutes les couleurs viennent des tokens de la charte (`--occ-*`) : le camp A pour la
+ * pièce, la teinte des coups légaux pour ses cases.
+ */
+
+/* L'îlot pleine page pose ses écrans dans une colonne de 1 240 px (`.occ-page`) : le
+   Codex prend toute la largeur, comme le menu. */
+.occ-page:has(.codex) {
+  max-width: none;
+  padding: 0;
+}
+
+/* Deux classes : passe devant la disposition fixe du menu. La page défile ; la colonne
+   de gauche reste en place. */
+.screen--menu.codex {
+  position: relative;
+  inset: auto;
+  min-height: 100vh;
+  grid-template-areas:
+    "brand brand"
+    "main content";
+  grid-template-columns: minmax(0, 520px) minmax(0, 720px);
+  grid-template-rows: auto 1fr;
+  justify-content: space-between;
+  align-items: start;
+  overflow: visible;
+}
+
+.codex p {
+  margin: 0;
+}
+
+/* Préfixée de l'écran : la règle du menu qui passe ses blocs devant le plateau
+   (`.screen--menu > :not(.menu-board)`) les met en `relative`. */
+.screen--menu.codex > .codex-main {
+  position: sticky;
+  top: 32px;
+  align-self: start;
+  padding-top: 48px;
+}
+
+.codex-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-left: 24px;
+  color: var(--occ-ink-soft);
+}
+
+.codex-title {
+  margin: 0;
+  color: var(--occ-ink);
+  font-size: 96px;
+  font-weight: 400;
+  line-height: 104px;
+  text-shadow: 0 0 24px var(--occ-ink-glow);
+}
+
+.codex-content {
+  grid-area: content;
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+  padding: 48px 0 64px;
+}
+
+/* ---- Les pièces ------------------------------------------------------------------------ */
+
+.codex-role {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.codex-role__head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--occ-ink-line);
+}
+
+.codex-role__head h2,
+.codex-rule h2 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 40px;
+}
+
+.codex-role__head p {
+  color: var(--occ-ink-soft);
+}
+
+.codex-piece {
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr);
+  gap: 24px;
+}
+
+.codex-piece__figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.codex-piece .hud-glyph {
+  width: 48px;
+  height: 48px;
+  color: var(--occ-camp-a);
+  shape-rendering: crispEdges;
+  filter: drop-shadow(0 0 8px var(--occ-camp-a-glow));
+}
+
+.codex-diagram {
+  width: 140px;
+  height: 140px;
+  shape-rendering: crispEdges;
+}
+
+.codex-diagram__tile {
+  fill: var(--occ-ink-ghost);
+}
+
+/* Les cases atteintes dans la teinte des coups légaux du plateau ; la pièce, en os, se
+   détache au milieu. */
+.codex-diagram__reach {
+  fill: var(--occ-legal);
+  opacity: 0.7;
+}
+
+.codex-diagram__piece {
+  fill: var(--occ-ink);
+}
+
+.codex-piece__text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.codex-piece__text h3 {
+  margin: 0;
+  color: var(--occ-camp-a);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 32px;
+}
+
+.codex-piece__text > p {
+  color: var(--occ-ink-soft);
+}
+
+.codex-piece dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 16px;
+  margin: 8px 0 0;
+}
+
+.codex-piece dl > div {
+  display: contents;
+}
+
+.codex-piece dt {
+  color: var(--occ-ink-dim);
+}
+
+.codex-piece dd {
+  margin: 0;
+}
+
+/* ---- Les règles ------------------------------------------------------------------------ */
+
+.codex-rule {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 640px;
+}
+
+.codex-rule p {
+  color: var(--occ-ink-soft);
+  line-height: 1.6;
+}
+
+@media (max-width: 960px) {
+  .screen--menu.codex {
+    grid-template-areas:
+      "brand"
+      "main"
+      "content";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    min-height: 0;
+  }
+
+  .screen--menu.codex > .codex-main {
+    position: relative;
+    padding-top: 0;
+  }
+
+  .codex-title {
+    font-size: 48px;
+    line-height: 56px;
+  }
+}
+
+@media (max-width: 560px) {
+  .codex-piece {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .codex-piece__figure {
+    flex-direction: row;
+    justify-content: flex-start;
+  }
+}

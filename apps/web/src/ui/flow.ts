@@ -46,6 +46,8 @@ export type Stage =
   | { readonly kind: "game"; readonly spectating?: true | undefined }
   /** Les équipes préparées d'avance, depuis le menu. */
   | { readonly kind: "teams" }
+  /** Le Codex : les pièces et les règles, depuis le menu. */
+  | { readonly kind: "codex" }
   /**
    * L'écran de fin d'une partie qu'on a jouée : résultat, Elo, coups et replay. Il a son
    * lien (`/debrief/:id`), que le serveur ferme quand les deux joueurs l'ont quitté.
@@ -62,6 +64,7 @@ export type FlowEvent =
   | { readonly kind: "deploying" }
   | { readonly kind: "seated"; readonly spectating?: boolean | undefined }
   | { readonly kind: "teams" }
+  | { readonly kind: "codex" }
   | { readonly kind: "debrief"; readonly matchId: string }
   /** Retour au menu, à la demande du joueur ou après un refus de la file. */
   | { readonly kind: "menu" };
@@ -107,6 +110,9 @@ export function advance(stage: Stage, event: FlowEvent): Stage {
 
     case "teams":
       return stage.kind === "menu" ? { kind: "teams" } : stage;
+
+    case "codex":
+      return stage.kind === "menu" ? { kind: "codex" } : stage;
 
     case "debrief":
       // Hors session, le serveur refuserait de toute façon l'écran : le formulaire prime,

@@ -10,6 +10,7 @@ import type { DeploymentState } from "../net/session.js";
 import Deployment from "../prepare/Deployment.vue";
 import MatchFoundView from "../prepare/MatchFound.vue";
 import TeamsScreenView from "../presets/TeamsScreen.vue";
+import CodexScreenView from "../codex/CodexScreen.vue";
 import { mountIsland } from "./island.js";
 import type { CameraCommand } from "../view/camera.js";
 import type { MatchEnd, MatchNotice, OpponentAway } from "./match-controller.js";
@@ -90,6 +91,11 @@ export interface TeamsScreen {
   readonly onBack: () => void;
 }
 
+/** Le Codex, depuis le menu (`codex/CodexScreen.vue`). */
+export interface CodexScreen {
+  readonly onBack: () => void;
+}
+
 /**
  * Où chaque îlot lit ses propriétés. Chacune est tenue par le module qui la fait vivre ;
  * `undefined` vide l'îlot.
@@ -101,6 +107,7 @@ export interface IslandSources {
   readonly found: () => MatchFound | undefined;
   readonly deploying: () => DeploymentAnnouncement | undefined;
   readonly teams: () => TeamsScreen | undefined;
+  readonly codex: () => CodexScreen | undefined;
   readonly debrief: () => DebriefScreen | undefined;
 }
 
@@ -125,6 +132,9 @@ export class Islands {
   private readonly renderTeams = mountIsland<TeamsScreen>(element("teams-root"), TeamsScreenView, {
     fullPage: true,
   });
+  private readonly renderCodex = mountIsland<CodexScreen>(element("codex-root"), CodexScreenView, {
+    fullPage: true,
+  });
   private readonly renderDebrief = mountIsland<DebriefScreen>(
     element("debrief-root"),
     DebriefScreenView,
@@ -143,6 +153,7 @@ export class Islands {
     this.renderFound(withLocale(this.sources.found()));
     this.renderDeployment(withLocale(this.sources.deploying()));
     this.renderTeams(withLocale(this.sources.teams()));
+    this.renderCodex(withLocale(this.sources.codex()));
     this.renderDebrief(withLocale(this.sources.debrief()));
   }
 }

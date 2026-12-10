@@ -189,21 +189,18 @@
             <p id="menu-notice" role="status"></p>
           </section>
 
-          <!-- Ce qu'on prépare ou consulte hors d'une partie. Seules les équipes existent :
-               les autres entrées portent le ruban de chantier de la charte et restent
+          <!-- Ce qu'on prépare ou consulte hors d'une partie. Les équipes et le Codex
+               existent ; les autres entrées portent le ruban de chantier de la charte et restent
                désactivées jusqu'à leur arrivée. -->
           <div class="menu-more">
             <button id="menu-teams" type="button" class="menu-entry menu-entry--small">
               <span class="menu-entry__title" data-i18n="team.presets.menuEntry">Teams</span>
               <small data-i18n="team.presets.menuHint">Prepare your line-ups</small>
             </button>
-            <div class="occ-wip menu-wip">
-              <button type="button" class="menu-entry menu-entry--small" disabled>
-                <span class="menu-entry__title" data-i18n="game.menu.codex">Codex</span>
-                <small data-i18n="game.menu.codexHint">Pieces and rules</small>
-                <span class="occ-wip__tag" data-i18n="ui.wip.tag">WIP</span>
-              </button>
-            </div>
+            <button id="menu-codex" type="button" class="menu-entry menu-entry--small">
+              <span class="menu-entry__title" data-i18n="game.menu.codex">Codex</span>
+              <small data-i18n="game.menu.codexHint">Pieces and rules</small>
+            </button>
             <div class="occ-wip menu-wip">
               <button type="button" class="menu-entry menu-entry--small" disabled>
                 <span class="menu-entry__title" data-i18n="game.menu.puzzles">Puzzles</span>
@@ -306,6 +303,11 @@
       <!-- Les équipes préparées, depuis le menu (`src/presets/`). -->
       <section id="screen-teams" class="screen screen--page" hidden>
         <div id="teams-root"></div>
+      </section>
+
+      <!-- Le Codex : les pièces et les règles du ruleset en vigueur (`src/codex/`). -->
+      <section id="screen-codex" class="screen screen--page" hidden>
+        <div id="codex-root"></div>
       </section>
 
       <!-- L'écran de fin d'une partie jouée : résultat, Elo, replay (`src/debrief/`). -->

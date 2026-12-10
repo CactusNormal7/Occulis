@@ -2,10 +2,10 @@ import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import type { ClientMessage, ServerMessage } from "@occulis/protocol";
-import { HEARTBEAT, PROTOCOL_VERSION } from "@occulis/protocol";
+import { ABSENCE_MS, HEARTBEAT, PROTOCOL_VERSION } from "@occulis/protocol";
 import type { StartedMatch } from "./match-setup.js";
 import { startTestMatch } from "./test-helpers.js";
-import { ABSENCE_MS, DEPLOYMENT_MS, type MatchConfig } from "./match-do.js";
+import { DEPLOYMENT_MS, type MatchConfig } from "./match-do.js";
 import type { Coord, ScenarioSnapshot } from "@occulis/core";
 
 /**

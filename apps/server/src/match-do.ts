@@ -22,6 +22,7 @@ import {
   winnerOf,
 } from "@occulis/core";
 import {
+  ABSENCE_MS,
   HEARTBEAT,
   PROTOCOL_VERSION,
   type ParsedClientMessage,
@@ -80,13 +81,6 @@ export const DEPLOYMENT_MS = 90_000;
  * avant, et ce message doit avoir le temps d'arriver.
  */
 const DEPLOYMENT_GRACE_MS = 2_000;
-/**
- * Un siège resté sans connexion aussi longtemps perd la partie par forfait. Assez long
- * pour qu'un rechargement de page ou une coupure brève reconnecte avant, assez court pour
- * qu'un onglet fermé ne laisse pas la partie « en cours » à jamais (implementation-notes 31).
- * Le temps de réflexion reste illimité : seule l'absence est bornée, pas le tour.
- */
-export const ABSENCE_MS = 30_000;
 
 /**
  * Tant qu'une partie dure, l'alarme passe à ce rythme fermer les sockets muets

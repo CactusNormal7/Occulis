@@ -10,6 +10,7 @@ import {
   type LeaveDialog,
   type MatchHudIsland,
   type TeamsScreen,
+  type CodexScreen,
 } from "./app/islands.js";
 import { MatchController, type PresetSource } from "./app/match-controller.js";
 import { Matchmaking } from "./app/matchmaking.js";
@@ -55,6 +56,7 @@ function main(): void {
 
   // ── État propre à la racine ───────────────────────────────────────────────────────
   let teamsOpen = false;
+  let codexOpen = false;
 
   // ── Écrans ────────────────────────────────────────────────────────────────────────
   const boardHost = boardElement();
@@ -67,6 +69,7 @@ function main(): void {
     onSignOut: () => account.signOut(),
     onResend: () => account.resendVerification(),
     onTeams: openTeams,
+    onCodex: openCodex,
   });
   // Dessiné avant que le menu paraisse : il paraît d'un seul tenant, plateau compris.
   for (const canvas of backdropBoardElements()) mountMenuBoard(canvas);
@@ -78,6 +81,7 @@ function main(): void {
     found: () => matchmaking.proposal,
     deploying: () => matches.deploying,
     teams: teamsScreen,
+    codex: codexScreen,
     debrief: debriefScreen,
   });
 
@@ -334,6 +338,23 @@ function main(): void {
   function teamsScreen(): TeamsScreen | undefined {
     if (!teamsOpen) return undefined;
     return { onBack: closeTeams };
+  }
+
+  function openCodex(): void {
+    codexOpen = true;
+    islands.render();
+    navigation.go({ kind: "codex" });
+  }
+
+  function closeCodex(): void {
+    codexOpen = false;
+    islands.render();
+    navigation.go({ kind: "menu" });
+  }
+
+  function codexScreen(): CodexScreen | undefined {
+    if (!codexOpen) return undefined;
+    return { onBack: closeCodex };
   }
 
   /**

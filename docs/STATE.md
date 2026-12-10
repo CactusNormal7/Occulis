@@ -44,8 +44,10 @@ Plafond ~60 lignes. Les entrées plus anciennes partent dans [history/](history/
 ## Client (`apps/web`, `packages/ui`)
 
 - Rendu isométrique pixel art (tampon réduit, plateau agrandi au plus proche voisin), 3 thèmes non tranchés (Obsidienne, Reliquaire, Astral), animations pures du temps.
-- **Menu plein écran (2026-12-10)** : entrées de jeu en grand à gauche, plateau de la carte courante en fond (Canvas 2D, fog du camp A), amis dans le coin ; Codex, Problèmes et Archives annoncés sous le ruban de chantier, non implémentés.
+- **Menu plein écran (2026-12-10)** : entrées de jeu en grand à gauche, plateau de la carte courante en fond (Canvas 2D, fog du camp A), amis dans le coin ; Problèmes et Archives annoncés sous le ruban de chantier, non implémentés.
 - **Écrans de partie au gabarit du menu (2026-12-10)** : attente et « partie trouvée » en pleine page sur le plateau, annonce des joueurs puis déploiement à plateau large, ATH sans cadres, abandon en bulle sous son bouton, écran de fin en pleine page (replay dessous). Maquettes : artefact « whiteboard » de la refonte.
+- **Compte, équipes et fin regardée au gabarit du menu (2026-12-10)** : connexion et inscription en pleine page sur le plateau, liste des équipes en entrées et lignes nues, éditeur sur la scène du déploiement, fin de partie regardée en pleine page. Le profil et le back-office gardent leur mise en page.
+- **Codex (2026-12-10)** : pièces (déplacement, vue, capacité, schéma des cases atteintes) et règles, tirées du ruleset en vigueur ; entrée du menu sortie du chantier. `ABSENCE_MS` passe dans `@occulis/protocol`.
 - **Voile tramé du changement de thème : acté, verrouillé par `veil.test.ts`, ne jamais le retoucher sans demande explicite.**
 - Aucune partie locale (hot-seat retiré, implementation-notes 18). Un coup se joue à la souris seulement (saisie au clavier retirée le 2026-11-20) ; la sélection filtre `legalActions`, elle ne redéduit jamais la légalité.
 - **ATH « Bandeaux » (2026-11-20)** : plaques des deux camps avec leur composition, tour, fiche de pièce, journal tel que vu, caméra, légende, alertes d'échec et de départ adverse ; un glyphe pixel par type de pièce (obélisque gardé derrière `PIECE_STYLE`). Protocole 9 (`players`, `opponent-presence`).

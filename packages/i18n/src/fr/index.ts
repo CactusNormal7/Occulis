@@ -2,6 +2,7 @@ import type { Messages } from "../messages.js";
 import { account } from "./account.js";
 import { admin } from "./admin.js";
 import { auth } from "./auth.js";
+import { codex } from "./codex.js";
 import { feats } from "./feats.js";
 import { game } from "./game.js";
 import { mail } from "./mail.js";
@@ -23,4 +24,5 @@ export const fr: Messages = {
   feats,
   prepare,
   social,
+  codex,
 };

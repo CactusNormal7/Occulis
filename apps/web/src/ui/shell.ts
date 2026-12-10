@@ -28,8 +28,10 @@ export interface ShellElements {
   /** Le déploiement, les équipes et l'écran de fin : des îlots Vue, ici seulement montrés ou masqués. */
   readonly deploy: HTMLElement;
   readonly teams: HTMLElement;
+  readonly codex: HTMLElement;
   readonly debrief: HTMLElement;
   readonly teamsEntry: HTMLButtonElement;
+  readonly codexEntry: HTMLButtonElement;
   /** Le canevas de jeu, montré seulement une fois la partie commencée. */
   readonly board: HTMLElement;
   /** L'hôte de l'ATH (`hud/`), montré avec le plateau. */
@@ -76,6 +78,7 @@ export interface ShellOptions {
   readonly onResend: () => void;
   /** Le joueur ouvre ses équipes préparées. */
   readonly onTeams: () => void;
+  readonly onCodex: () => void;
 }
 
 export interface Shell {
@@ -105,6 +108,7 @@ export function attachShell(options: ShellOptions): Shell {
   e.resend.addEventListener("click", () => options.onResend());
   e.host.addEventListener("click", () => options.onSeek("host"));
   e.teamsEntry.addEventListener("click", () => options.onTeams());
+  e.codexEntry.addEventListener("click", () => options.onCodex());
 
   e.joinForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -159,6 +163,7 @@ export function attachShell(options: ShellOptions): Shell {
     e.waiting.hidden = stage.kind !== "waiting" && stage.kind !== "proposal";
     e.deploy.hidden = stage.kind !== "deploying";
     e.teams.hidden = stage.kind !== "teams";
+    e.codex.hidden = stage.kind !== "codex";
     e.debrief.hidden = stage.kind !== "debrief";
     e.board.hidden = stage.kind !== "game";
     e.hud.hidden = stage.kind !== "game";

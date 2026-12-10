@@ -266,7 +266,8 @@ d'arriver) : une alarme et non un minuteur, parce qu'elle survit à l'hibernatio
 
 ### L'absence et le forfait
 
-Un siège resté **30 s sans connexion** (`ABSENCE_MS`) perd la partie par forfait : c'est
+Un siège resté **30 s sans connexion** (`ABSENCE_MS`, dans `@occulis/protocol` : le Codex du
+client l'énonce) perd la partie par forfait : c'est
 un abandon ordinaire, `{ kind: "resign", player }`, écrit au log et rejoué comme tel. Le
 temps de réflexion reste illimité — seule l'absence est bornée — et 30 s laissent à un
 rechargement de page le temps de reconnecter (le client se rassoit seul par

@@ -114,6 +114,13 @@ describe("advance", () => {
     expect(advance({ kind: "game" }, { kind: "teams" })).toEqual({ kind: "game" });
   });
 
+  it("ouvre le Codex depuis le menu seulement, et y revient", () => {
+    const codex = advance({ kind: "menu" }, { kind: "codex" });
+    expect(codex).toEqual({ kind: "codex" });
+    expect(advance(codex, { kind: "menu" })).toEqual({ kind: "menu" });
+    expect(advance({ kind: "game" }, { kind: "codex" })).toEqual({ kind: "game" });
+  });
+
   it("passe de la partie à son écran de fin, et en revient au menu", () => {
     const debrief = advance({ kind: "game" }, { kind: "debrief", matchId: "m1" });
     expect(debrief).toEqual({ kind: "debrief", matchId: "m1" });

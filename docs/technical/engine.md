@@ -47,6 +47,7 @@ qui permet de savoir d'un coup d'œil ce qui est testable sans navigateur.
 | `end/`           | La fenêtre de fin d'une partie regardée, chez le spectateur                                                                                                                   | Vue, DOM sauf `model.ts`                                                      |
 | `debrief/`       | L'écran de fin d'une partie jouée (`/debrief/:id`) : résultat, Elo, statistiques, faits d'armes (factices) et replay                                                          | Vue, DOM et réseau sauf `model.ts`                                            |
 | `presets/`       | Les équipes préparées, depuis le menu                                                                                                                                         | Vue, DOM et réseau                                                            |
+| `codex/`         | Le Codex, depuis le menu : les pièces et les règles du ruleset en vigueur                                                                                                     | Vue, DOM sauf `model.ts`                                                      |
 | `@occulis/board` | Projection, grain, thèmes du rendu et primitives Canvas 2D, extraits dans `packages/board` pour le site vitrine                                                               | DOM (canevas)                                                                 |
 | `admin/`         | Le back-office, page à part sous `/admin/`, en Vue sur `@occulis/ui`, design system compris (`design/`)                                                                       | Vue, DOM et réseau sauf `model.ts`, `design/catalog.ts` et `design/tweaks.ts` |
 | `replay/`        | Le rejeu d'une partie, partagé par le back-office et le profil : coups entre deux images (`replay.ts`), plateau Canvas 2D (`replay-canvas.ts`), composant (`ReplayBoard.vue`) | DOM (canevas) et Vue sauf `replay.ts`                                         |
@@ -298,6 +299,8 @@ l'ordre d'envoi, `friends/thread.ts`). La liste d'amis du profil (`provideSocial
 | `apps/web/src/debrief/api.ts`                                                                | La ressource `debrief(id)` et `leave(id)` ; un `410` se dit `game.debrief.closed`                                                                                                                                       | non                                             |
 | `apps/web/src/app/debrief.ts`                                                                | `Debrief` : ouvre l'écran une fois lu, sous son lien, et dit au serveur que le joueur l'a quitté                                                                                                                        | oui                                             |
 | `apps/web/src/presets/TeamsScreen.vue`                                                       | L'îlot des équipes préparées, monté dans `#teams-root` : la liste (`TeamsList.vue`) ou l'éditeur (`PresetEditor.vue`, `editing.ts`)                                                                                     | non                                             |
+| `apps/web/src/codex/model.ts`                                                                | Pur : les pièces par rôle (déplacement, vue, capacité, schéma des cases atteintes) et les règles, tirés du ruleset, de `DEPLOYMENT_TOTAL_MS` et d'`ABSENCE_MS`                                                          | oui                                             |
+| `apps/web/src/codex/CodexScreen.vue`                                                         | L'îlot du Codex, monté dans `#codex-root` : sections « Pièces » et « Règles » au gabarit du menu (`codex.css`)                                                                                                          | non                                             |
 | `apps/web/profile/index.html`                                                                | Page de profil, troisième entrée Vite                                                                                                                                                                                   | —                                               |
 | `apps/web/src/profile/main.ts`                                                               | Point d'entrée du profil : monte `ProfileApp.vue` (charte, messages, frontière d'attente)                                                                                                                               | non                                             |
 | `apps/web/src/profile/ProfilePage.vue`, `ProfileScreen.vue`                                  | La page : profil et amis attendus, route du fragment, barre du haut ; l'écran de la route, son squelette pendant un changement                                                                                          | non                                             |
@@ -621,6 +624,7 @@ le joueur, jamais avant (`docs/design.md` section 2).
 | `auth`      | Personne n'est connecté                                 | L'îlot de compte : connexion, inscription, mot de passe oublié, réinitialisation                                                                         |
 | `menu`      | Connecté                                                | Partie rapide, créer une partie, rejoindre avec un code, **équipes** ; le panneau « Amis »                                                               |
 | `teams`     | Entrée « Équipes » du menu                              | L'îlot des équipes préparées (`presets/`)                                                                                                                |
+| `codex`     | Entrée « Codex » du menu                                | L'îlot du Codex (`codex/`) : les pièces et les règles                                                                                                    |
 | `waiting`   | Une demande est partie                                  | Le code du salon, l'attente d'un adversaire, la réponse d'un ami défié (`challenge`), ou l'ouverture de la partie d'un ami (`watch`) — `friend` le nomme |
 | `proposal`  | File rapide : `proposal` reçu                           | La fenêtre « partie trouvée » par-dessus l'attente (`prepare/MatchFound.vue`)                                                                            |
 | `deploying` | Assis, `deployment` reçu                                | L'annonce de l'adversaire et le constructeur d'équipe (`prepare/Deployment.vue`)                                                                         |
@@ -1176,6 +1180,22 @@ La liste est posée comme le menu (`teams.css`) : le titre et les entrées « No
 et « Retour au menu » à gauche, les équipes en lignes nues à droite. L'éditeur reprend la
 scène du déploiement (`prepare/deploy.css`, `TeamBuilder` en `layout="stage"`), sans le
 bandeau des joueurs, « Enregistrer » en grande entrée.
+
+## `codex/` — les pièces et les règles
+
+L'entrée **Codex** du menu ouvre l'îlot. Il ne recopie aucune règle : `model.ts` lit le
+ruleset en vigueur (`rulesetFor(CURRENT_RULESET_VERSION)`) — profils de déplacement, vue,
+capacité, quotas de l'équipe, seuils des nulles — et les délais de leurs constantes :
+`DEPLOYMENT_TOTAL_MS` (`prepare/constants.ts`) et `ABSENCE_MS`, le forfait d'absence, que
+`@occulis/protocol` partage avec le `MatchDO`. Une règle que le ruleset ne connaît pas (la
+prise, l'échec et les nulles d'un ancien ruleset, les pièges sans trappeur) n'est pas
+énoncée. Les phrases sont dans `@occulis/i18n` (`codex`).
+
+Chaque pièce a son schéma : les cases qu'elle atteint en un tour depuis le milieu d'un carré
+de 7 × 7, sur un sol plat et dégagé (`reachOffsets()`) — ses lignes bornées au carré pour
+une pièce qui glisse, tout ce qui est à portée de pas pour une pièce qui marche. La page est
+posée comme la liste des équipes : titre et entrées à gauche, collés en haut pendant que le
+contenu défile à droite (`codex.css`).
 
 ## `@occulis/board/paint` — le plateau en Canvas 2D
 

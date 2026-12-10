@@ -51,6 +51,15 @@ export const HEARTBEAT = {
   silentMs: 60_000,
 } as const;
 
+/**
+ * Un siège resté sans connexion aussi longtemps perd la partie par forfait. Assez long
+ * pour qu'un rechargement de page ou une coupure brève reconnecte avant, assez court pour
+ * qu'un onglet fermé ne laisse pas la partie « en cours » à jamais (implementation-notes 31).
+ * Le temps de réflexion reste illimité : seule l'absence est bornée, pas le tour. Le
+ * serveur l'applique (`MatchDO`), le Codex du client l'énonce.
+ */
+export const ABSENCE_MS = 30_000;
+
 /** `PlayerView` contient des `Set`/`Map`, que `JSON.stringify` sérialise en `{}`. */
 export interface WireView {
   readonly player: PlayerId;
