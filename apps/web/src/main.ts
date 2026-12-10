@@ -14,7 +14,13 @@ import {
 import { MatchController, type PresetSource } from "./app/match-controller.js";
 import { Matchmaking } from "./app/matchmaking.js";
 import { Navigation } from "./app/navigation.js";
-import { boardElement, friendsPanelElements, settingsElements, shellElements } from "./app/page.js";
+import {
+  boardElement,
+  friendsPanelElements,
+  menuBoardElement,
+  settingsElements,
+  shellElements,
+} from "./app/page.js";
 import { applyStoredPreferences, attachPreferences } from "./app/preferences.js";
 import * as debriefApi from "./debrief/api.js";
 import { hudModel } from "./hud/model.js";
@@ -25,6 +31,7 @@ import { stillSeated, whoAmI } from "./net/auth.js";
 import { connectToMatch, watchMatch } from "./net/match-channel.js";
 import { currentMatch } from "./profile/api.js";
 import { friendsOverview, presets as presetsResource } from "./profile/resources.js";
+import { mountMenuBoard } from "./ui/menu-board.js";
 import { attachShell } from "./ui/shell.js";
 
 /** Les équipes préparées du joueur, lues dans le cache de chargement. */
@@ -61,6 +68,8 @@ function main(): void {
     onResend: () => account.resendVerification(),
     onTeams: openTeams,
   });
+  // Dessiné avant que le menu paraisse : il paraît d'un seul tenant, plateau compris.
+  mountMenuBoard(menuBoardElement());
   const navigation = new Navigation(shell, settings);
   const islands = new Islands({
     hud: matchHud,

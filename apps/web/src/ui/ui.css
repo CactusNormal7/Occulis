@@ -11,6 +11,8 @@
  * à 16 px, panneaux de matière aux coins crantés, boutons biseautés, voiles tramés.
  */
 
+@import "@occulis/ui/wip.css";
+
 :root {
   --line: 1px solid var(--ink-faint);
   --notch: polygon(
@@ -472,134 +474,228 @@ button:not([class*="occ-"]):disabled {
 
 /* ---- Menu ------------------------------------------------------------------- */
 
-/* Le menu se lit en sections — Jouer, Amis, puis le pied de compte — séparées par un
-   filet et titrées toutes de la même façon : un seul niveau de titre, une seule grille. */
-#screen-menu .panel {
-  gap: 24px;
+/* Le menu occupe toute la page, et non le panneau centré des autres écrans : les entrées
+   de jeu à gauche, le plateau en fond à droite, le compte au pied, les amis dans le coin
+   bas. Le coin du compte et des réglages (`#corner-tools`) reste au-dessus, en haut à
+   droite, d'où la hauteur de la marque alignée sur la sienne. */
+.screen--menu {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-areas:
+    "brand ."
+    "main ."
+    "links friends";
+  grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 24px 48px;
+  box-sizing: border-box;
+  max-width: none;
+  padding: 16px clamp(24px, 5vw, 72px) 32px;
+  overflow-y: auto;
 }
 
-.menu-section {
+/* Le contenu passe devant le plateau, qui n'est qu'un décor. */
+.screen--menu > :not(.menu-board) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Le plateau : la carte des nouvelles parties, à droite, qui s'efface vers les entrées. */
+.menu-board {
+  position: absolute;
+  top: 0;
+  left: 40%;
+  width: 60%;
+  height: 100%;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent, var(--occ-bg) 18%);
+}
+
+.menu-brand {
+  grid-area: brand;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.menu-section + .menu-section {
-  padding-top: 20px;
-  border-top: var(--line);
-}
-
-.menu-section__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: 12px;
-}
-
-.menu-heading {
+  min-height: 40px;
   margin: 0;
-  color: var(--ink-dim);
-  font-size: 16px;
-  font-weight: 400;
-  letter-spacing: 0.12em;
+  font-size: 24px;
+  letter-spacing: var(--occ-wordmark);
   text-transform: uppercase;
 }
 
-.choices {
+.menu-brand svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.menu-main {
+  grid-area: main;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.menu-play {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-/* Une carte d'entrée : titre, puis une ligne d'aide. Le bouton et le formulaire de
-   code partagent ce gabarit, pour que les trois entrées s'alignent au pixel près.
-   Préfixé de l'écran : la règle générique des boutons est plus spécifique qu'une classe. */
-#screen-menu .primary {
+/* Le seul titre de section : petit, en retrait des entrées qu'il annonce. */
+.menu-heading {
+  margin: 0 0 8px 24px;
+  color: var(--ink-soft);
+  font-size: 16px;
+  font-weight: 400;
+}
+
+/* Une entrée : un titre en grandes lettres, puis une ligne d'aide. Le bouton et le
+   formulaire de code partagent ce gabarit. Préfixé de l'écran : la règle générique des
+   boutons est plus spécifique qu'une classe seule. */
+#screen-menu .menu-entry {
+  position: relative;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 4px;
   box-sizing: border-box;
   width: 100%;
-  padding: 12px 14px;
-  border: var(--line);
-  transition: border-color 150ms;
-}
-
-.primary small {
+  min-height: 0;
+  margin: 0;
+  padding: 8px 0 8px 24px;
+  border: none;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
   color: var(--ink-soft);
+  text-align: left;
+  text-shadow: none;
 }
 
-/* Les cartes-boutons portent une flèche : elles mènent quelque part, le formulaire non. */
-button.primary {
-  position: relative;
-  padding-right: 36px;
-}
-
-button.primary::after {
-  content: "→";
-  position: absolute;
-  top: 50%;
-  right: 14px;
-  color: var(--ink-dim);
-  transform: translateY(-50%);
+.menu-entry__title {
+  color: var(--ink-soft);
+  font-size: 48px;
+  line-height: 56px;
   transition:
     color 150ms,
-    transform 150ms;
+    text-shadow 150ms;
 }
 
-button.primary:hover:not(:disabled)::after,
-button.primary:focus-visible::after {
+.menu-entry small {
+  color: var(--ink-soft);
+  font-size: 16px;
+}
+
+/* Le repère de sélection : un pixel de la teinte de sélection du plateau, devant
+   l'entrée visée. Sur la partie rapide tant que rien d'autre n'est visé. */
+#screen-menu .menu-play .menu-entry::before {
+  content: "";
+  position: absolute;
+  top: 32px;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  background: var(--occ-selection);
+  box-shadow: 0 0 10px var(--occ-selection-glow);
+  opacity: 0;
+  transition: opacity 150ms;
+}
+
+#screen-menu .menu-play .menu-entry--lead:not(:disabled)::before {
+  opacity: 1;
+}
+
+#screen-menu .menu-play:is(:hover, :focus-within) .menu-entry::before {
+  opacity: 0;
+}
+
+#screen-menu
+  .menu-play
+  .menu-entry:is(:hover, :focus-visible, :focus-within):not(:disabled)::before {
+  opacity: 1;
+}
+
+/* L'entrée visée, et la partie rapide au repos, s'allument comme un titre. */
+.menu-entry--lead:not(:disabled) .menu-entry__title,
+.menu-entry:is(:hover, :focus-visible, :focus-within):not(:disabled) .menu-entry__title {
   color: var(--ink);
-  transform: translate(3px, -50%);
+  text-shadow: 0 0 12px var(--occ-ink-glow);
 }
 
-/* La partie rapide, geste attendu par défaut : seule carte de matière éclairée. */
-#screen-menu .primary--lead {
-  border-color: var(--ink-soft);
-  background: var(--occ-matter);
+.menu-play:is(:hover, :focus-within)
+  .menu-entry--lead:not(:hover, :focus-visible, :focus-within)
+  .menu-entry__title {
+  color: var(--ink-soft);
+  text-shadow: none;
 }
 
-/* Les équipes : une carte du menu sans être une entrée en partie, donc en retrait —
-   détachée des trois autres et sans ligne d'aide appuyée. */
-#screen-menu .primary--minor {
-  margin-top: 6px;
-  padding-top: 10px;
-  padding-bottom: 10px;
-  border-style: dashed;
+#screen-menu .menu-entry:focus-visible {
+  outline: 1px dashed var(--ink-soft);
+  outline-offset: 2px;
 }
 
-.primary--minor small {
+/* Une entrée fermée (adresse non vérifiée, chantier) reste lisible, mais éteinte. */
+#screen-menu .menu-entry:disabled {
+  cursor: default;
+}
+
+#screen-menu .menu-entry:disabled :is(.menu-entry__title, small) {
   color: var(--ink-dim);
 }
 
-/* Le focus visible seulement (clavier, champ de saisie) : une carte cliquée à la souris ne
-   reste pas allumée une fois le pointeur parti. */
-#screen-menu button.primary:hover:not(:disabled),
-#screen-menu button.primary:focus-visible,
-#screen-menu .primary:has(:focus-visible) {
-  outline: none;
-  border-color: var(--ink);
+.menu-join .join-row {
+  width: 100%;
+  max-width: 320px;
+  margin-top: 4px;
 }
 
-#screen-menu button.primary:disabled::after {
-  content: none;
+#menu-notice {
+  margin-left: 24px;
 }
 
-#screen-menu button.primary:disabled small {
-  color: var(--ink-faint);
+/* Ce qu'on prépare hors d'une partie : deux colonnes d'entrées plus petites, sous un filet. */
+.menu-more {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  margin-left: 24px;
+  padding-top: 24px;
+  border-top: var(--line);
+}
+
+#screen-menu .menu-entry--small {
+  padding: 4px 0;
+}
+
+.menu-entry--small .menu-entry__title {
+  font-size: 24px;
+  line-height: 32px;
+}
+
+/* Le ruban de chantier (`.occ-wip` de la charte) court sur le bord haut : l'entrée
+   descend d'autant pour qu'il ne la touche pas. */
+#screen-menu .menu-wip .menu-entry--small {
+  padding-top: 12px;
 }
 
 /* Sous le titre, l'identité ne s'affiche que pour dire pourquoi le jeu reste fermé. */
 #screen-menu .tagline {
-  margin-top: -16px;
+  margin: 0 0 0 24px;
 }
 
-/* Le formulaire de code : le libellé en titre de carte, le champ et son bouton sur
-   une ligne, à la même hauteur. */
-.panel #join-form {
-  gap: 8px;
+#account-resend {
+  align-self: flex-start;
+  margin-left: 24px;
 }
 
+/* Le formulaire de code : le libellé en titre d'entrée, le champ et son bouton sur une
+   ligne, à la même hauteur. */
 .join-row {
   display: flex;
   align-items: stretch;
@@ -780,20 +876,83 @@ button.primary:focus-visible::after {
   padding: 32px;
 }
 
-/* Le pied du menu : les gestes de compte, petits et aux deux bords. Le back-office
-   n'existant que pour les administrateurs, la déconnexion se cale seule à droite. */
+/* Le pied du menu : les gestes de compte, en simples liens. */
 .menu-links {
+  grid-area: links;
+  align-self: end;
   display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  margin-top: -4px;
-  padding-top: 16px;
-  border-top: var(--line);
-  font-size: 16px;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  padding-left: 24px;
 }
 
-#account-signout {
-  margin-left: auto;
+/* Les amis, dans le coin bas du plateau : un panneau de matière posé sur le décor. */
+.menu-friends {
+  grid-area: friends;
+  align-self: end;
+  justify-self: end;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  width: min(400px, 100%);
+  padding: 18px 20px;
+  border: var(--line);
+  background: var(--panel);
+  box-shadow: 0 4px 0 var(--occ-shade);
+  clip-path: var(--notch);
+}
+
+.menu-friends__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.menu-friends__title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 32px;
+}
+
+/* Sur un écran étroit, plus de place pour le plateau : tout s'empile dans une colonne. */
+@media (max-width: 960px) {
+  .screen--menu {
+    grid-template-areas:
+      "brand"
+      "main"
+      "friends"
+      "links";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    gap: 32px;
+  }
+
+  .menu-board {
+    display: none;
+  }
+
+  .menu-friends {
+    justify-self: stretch;
+    width: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .menu-entry__title {
+    font-size: 32px;
+    line-height: 40px;
+  }
+
+  #screen-menu .menu-play .menu-entry::before {
+    top: 24px;
+  }
+
+  .menu-more {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ---- Amis ------------------------------------------------------------------------ */

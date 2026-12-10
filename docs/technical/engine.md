@@ -260,6 +260,8 @@ l'ordre d'envoi, `friends/thread.ts`). La liste d'amis du profil (`provideSocial
 | `apps/web/src/social/model.ts`                                                               | État social : liste d'amis retouchée par les poussées, défis, non-lus, relation à un joueur (`relationTo()`), refus traduits (`social.errors`)                                                     | oui                                             |
 | `apps/web/src/net/http.ts`                                                                   | `request()` : un appel JSON qui ne rejette jamais, échec mis en mots par la famille d'appels (`ErrorWording`) ; `jsonInit()`                                                                       | non                                             |
 | `apps/web/src/social/api.ts`                                                                 | Appels des routes d'amis, partagés par le menu et le profil ; comme `profile/api.ts` et `admin/api.ts`, sur `net/http.ts`                                                                          | non                                             |
+| `apps/web/src/ui/menu-board-model.ts`                                                        | La position peinte en fond du menu : carte courante, équipes par défaut, vue et fog du camp A                                                                                                      | oui                                             |
+| `apps/web/src/ui/menu-board.ts`                                                              | Le plateau en fond du menu, peint en Canvas 2D ; repeint au redimensionnement et au changement de thème                                                                                            | non                                             |
 | `apps/web/src/ui/friends-panel.ts`                                                           | Le panneau « Amis » du menu : défis reçus, présence, défier, regarder                                                                                                                              | non                                             |
 | `apps/web/src/net/channel.ts`                                                                | Transport WebSocket et reconnexion                                                                                                                                                                 | non                                             |
 | `apps/web/src/net/backoff.ts`                                                                | Délai avant la n-ième tentative de reconnexion                                                                                                                                                     | oui                                             |
@@ -794,6 +796,19 @@ la page revient à `/`.
 
 ### Le menu
 
+Le menu occupe toute la page (`.screen--menu`, une grille et non le panneau centré des
+autres écrans) : la marque en haut à gauche, les entrées de jeu en grand à gauche, les
+gestes de compte au pied, le panneau Amis dans le coin bas droit. En fond à droite,
+`#menu-board` montre le plateau : `ui/menu-board-model.ts` (pur) construit la position de
+départ de la carte courante (`DEFAULT_SCENARIO`, équipes par défaut, ruleset courant) vue du
+camp A, fog compris ; `ui/menu-board.ts` la peint une fois en Canvas 2D avec
+`@occulis/board/paint`, comme le rejeu — PixiJS reste hors du menu. Le canevas est peint
+avant que le menu paraisse, et se repeint au redimensionnement et au changement de thème
+(attribut `data-theme` de `<html>`). Sous 960 px, le plateau disparaît et tout s'empile.
+
+Les entrées **Codex**, **Problèmes** et **Archives** n'existent pas encore : désactivées,
+elles portent le ruban de chantier de la charte (`.occ-wip`, `@occulis/ui/wip.css`).
+
 **Pendant une usurpation** (`/api/auth/me` rend `impersonating: true`), un bandeau
 `#impersonation` reste affiché au-dessus de tous les écrans, partie comprise, avec le pseudo
 incarné et un bouton **Revenir à mon compte** : `stopImpersonating()` (`net/auth.ts`) rend sa
@@ -803,7 +818,7 @@ retient le canal social, que le serveur refuserait (403 `IMPERSONATION_READONLY`
 même règle partout où le client décide s'il peut jouer : menu (`ui/shell.ts`), panneau
 d'amis et canal social (`app/friends.ts`).
 
-Le **coin du compte** (`#account-corner`), en haut à droite hors du panneau, affiche le
+Le **coin du compte** (`#account-corner`), en haut à droite hors des entrées de jeu, affiche le
 pseudo et mène au profil : ce n'est pas un geste de jeu, il n'a pas sa place parmi les
 entrées du menu. `shell.ts` ne le montre **qu'au menu** — en attente il ferait quitter la
 file, en partie le siège. Le menu porte en pied un lien

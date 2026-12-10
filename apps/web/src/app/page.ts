@@ -19,6 +19,11 @@ export function boardElement(): HTMLDivElement {
   return element<HTMLDivElement>("app");
 }
 
+/** Le canevas du plateau en fond du menu. */
+export function menuBoardElement(): HTMLCanvasElement {
+  return element<HTMLCanvasElement>("menu-board");
+}
+
 export function settingsElements(): SettingsElements {
   return {
     toggle: element<HTMLButtonElement>("settings-toggle"),

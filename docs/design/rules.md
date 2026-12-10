@@ -272,6 +272,13 @@ et sont consignés ici pour que le code ne soit pas la seule trace d'une décisi
   code de cinq caractères à transmettre, et entrée par ce code. Un code se lit à voix
   haute et se recopie à la main : son alphabet exclut les caractères que l'œil confond
   (`B I L O S Z 0 1 2 5 8`).
+- **Le menu occupe toute la page (décision du porteur, 2026-12-10).** Plus de panneau centré :
+  les trois entrées de jeu en grandes lettres à gauche, la partie rapide marquée du repère de
+  sélection ; le plateau de la carte courante en fond à droite, dans sa position de départ vue
+  du camp A, son camp éclairé et le reste sous le brouillard, sans animation ; les amis dans
+  le coin bas. Les entrées à venir (Codex, Problèmes, Archives) sont affichées désactivées,
+  sous le ruban de chantier de la charte, et ne promettent rien de plus que leur nom. Retenu
+  parmi trois pistes (plateau en fond, trois colonnes, horizon et onglets).
 - **Caméra : zoom et déplacement.** Molette pour zoomer vers le curseur, drag gauche pour
   déplacer la vue. Le facteur de zoom vit dans la projection et non dans la transformation
   du conteneur de rendu, afin que l'épaisseur des traits reste constante à l'écran quel que
