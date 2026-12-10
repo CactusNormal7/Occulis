@@ -8,6 +8,12 @@ pnpm-lock.yaml
 # Synchronisé avec Claude Design (.design-sync/NOTES.md) et outillage tiers.
 .design-sync/
 .claude/
+# Copies d'Impeccable pour Cursor et Copilot, et son cache local.
+.cursor/
+.github/skills/
+.github/agents/
+.github/hooks/
+.impeccable/
 # Doublons de la synchronisation iCloud.
 **/* 2.*
 # Types générés par Astro (apps/site).
