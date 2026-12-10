@@ -804,10 +804,15 @@ départ de la carte courante (`DEFAULT_SCENARIO`, équipes par défaut, ruleset 
 camp A, fog compris ; `ui/menu-board.ts` la peint une fois en Canvas 2D avec
 `@occulis/board/paint`, comme le rejeu — PixiJS reste hors du menu. Le canevas est peint
 avant que le menu paraisse, et se repeint au redimensionnement et au changement de thème
-(attribut `data-theme` de `<html>`). Sous 960 px, le plateau disparaît et tout s'empile.
+(attribut `data-theme` de `<html>`). Il commence après la colonne des entrées (au moins
+520 px du bord gauche) et le plateau, agrandi, déborde du bord droit de l'écran ; le camp
+éclairé reste visible. Sous 960 px, le plateau disparaît et tout s'empile ; sous 760 px de
+haut, les grandes entrées passent à 32 px pour tenir sans défiler. Le titre « Jouer » n'est
+lu que par les lecteurs d'écran.
 
 Les entrées **Codex**, **Problèmes** et **Archives** n'existent pas encore : désactivées,
-elles portent le ruban de chantier de la charte (`.occ-wip`, `@occulis/ui/wip.css`).
+elles portent le ruban de chantier de la charte (`.occ-wip`, `@occulis/ui/wip.css`), dont
+l'étiquette « WIP » est dans le bouton, pour être annoncée avec lui.
 
 **Pendant une usurpation** (`/api/auth/me` rend `impersonating: true`), un bandeau
 `#impersonation` reste affiché au-dessus de tous les écrans, partie comprise, avec le pseudo

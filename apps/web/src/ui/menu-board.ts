@@ -14,8 +14,15 @@ import { type MenuPosition, menuPosition } from "./menu-board-model.js";
  * viennent de `look()`.
  */
 
-/** La marge autour du plateau, en pixels CSS. */
+/** La marge autour du plateau, en pixels CSS, avant l'agrandissement. */
 const PADDING = 24;
+/**
+ * Le plateau est plus grand que son cadre : il déborde du bord droit de l'écran, comme une
+ * table qu'on ne voit pas en entier. Le camp éclairé, à gauche, reste dans le cadre.
+ */
+const ZOOM = 1.3;
+/** Le décalage vers la droite qui fait déborder le plateau de ce côté, en part de largeur. */
+const SHIFT_RIGHT = 0.12;
 
 export function mountMenuBoard(canvas: HTMLCanvasElement): void {
   const context = canvas.getContext("2d");
@@ -31,7 +38,7 @@ export function mountMenuBoard(canvas: HTMLCanvasElement): void {
   const draw = (): void => {
     const size = fitPixelCanvas(canvas);
     if (size === undefined) return;
-    const scale = fitScale(position.board, base, size.width, size.height, PADDING);
+    const scale = fitScale(position.board, base, size.width, size.height, PADDING) * ZOOM;
     paint(context, position, { ...base, rotation: 0, scale }, size);
   };
 
@@ -52,7 +59,7 @@ function paint(
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
   context.clearRect(0, 0, size.width, size.height);
   const offset = centerOffset(position.board, proj);
-  context.translate(size.width / 2 + offset.x, size.height / 2 + offset.y);
+  context.translate(size.width * (0.5 + SHIFT_RIGHT) + offset.x, size.height / 2 + offset.y);
 
   // Un seul ordre du peintre pour le relief et les pièces : une pièce derrière un relief
   // doit être recouverte par lui.

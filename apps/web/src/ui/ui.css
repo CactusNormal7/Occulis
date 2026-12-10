@@ -487,7 +487,9 @@ button:not([class*="occ-"]):disabled {
     "main ."
     "links friends";
   grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  /* La ligne du milieu grandit avec son contenu (adresse non vérifiée, avis) : la page
+     défile alors, plutôt que de laisser les entrées passer sous la marque. */
+  grid-template-rows: auto 1fr auto;
   gap: 24px 48px;
   box-sizing: border-box;
   max-width: none;
@@ -496,17 +498,26 @@ button:not([class*="occ-"]):disabled {
 }
 
 /* Le contenu passe devant le plateau, qui n'est qu'un décor. */
+.screen--menu,
+.friend-list {
+  scrollbar-color: var(--ink-faint) transparent;
+  scrollbar-width: thin;
+}
+
 .screen--menu > :not(.menu-board) {
   position: relative;
   z-index: 1;
 }
 
-/* Le plateau : la carte des nouvelles parties, à droite, qui s'efface vers les entrées. */
+/* Le plateau : la carte des nouvelles parties, à droite, qui s'efface vers les entrées. Il
+   commence après la colonne des entrées (la plus longue, « Rejoindre une partie », tient
+   dans 520 px), même quand l'écran est trop étroit pour lui en laisser 60 %. */
 .menu-board {
+  --menu-board-left: max(40%, 520px);
   position: absolute;
   top: 0;
-  left: 40%;
-  width: 60%;
+  left: var(--menu-board-left);
+  width: calc(100% - var(--menu-board-left));
   height: 100%;
   pointer-events: none;
   mask-image: linear-gradient(90deg, transparent, var(--occ-bg) 18%);
@@ -535,7 +546,7 @@ button:not([class*="occ-"]):disabled {
 
 .menu-main {
   grid-area: main;
-  align-self: center;
+  align-self: safe center;
   display: flex;
   flex-direction: column;
   gap: 32px;
@@ -547,12 +558,15 @@ button:not([class*="occ-"]):disabled {
   gap: 8px;
 }
 
-/* Le seul titre de section : petit, en retrait des entrées qu'il annonce. */
+/* « Jouer » nomme la section pour les lecteurs d'écran ; à l'œil, les entrées en grandes
+   lettres se suffisent, et une étiquette au-dessus d'elles ne ferait que les répéter. */
 .menu-heading {
-  margin: 0 0 8px 24px;
-  color: var(--ink-soft);
-  font-size: 16px;
-  font-weight: 400;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Une entrée : un titre en grandes lettres, puis une ligne d'aide. Le bouton et le
@@ -565,7 +579,9 @@ button:not([class*="occ-"]):disabled {
   align-items: flex-start;
   gap: 4px;
   box-sizing: border-box;
-  width: 100%;
+  /* À la mesure de son contenu : le cadre du focus clavier épouse l'entrée, pas la colonne. */
+  width: fit-content;
+  max-width: 100%;
   min-height: 0;
   margin: 0;
   padding: 8px 0 8px 24px;
@@ -645,17 +661,21 @@ button:not([class*="occ-"]):disabled {
   cursor: default;
 }
 
-#screen-menu .menu-entry:disabled :is(.menu-entry__title, small) {
+#screen-menu .menu-entry:disabled :is(.menu-entry__title, small),
+.menu-join:has(input:disabled) .menu-entry__title {
   color: var(--ink-dim);
 }
 
 .menu-join .join-row {
-  width: 100%;
-  max-width: 320px;
+  width: 320px;
+  max-width: 100%;
   margin-top: 4px;
 }
 
-#menu-notice {
+/* L'avis (un code refusé, une partie terminée) s'aligne sur les titres. Préfixé de
+   l'écran : la règle commune avec l'avis d'attente, plus bas, remettrait la marge à zéro. */
+#screen-menu #menu-notice {
+  max-width: 480px;
   margin-left: 24px;
 }
 
@@ -663,13 +683,16 @@ button:not([class*="occ-"]):disabled {
 .menu-more {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 24px;
+  gap: 32px 24px;
   margin-left: 24px;
   padding-top: 24px;
   border-top: var(--line);
 }
 
+/* Dans la grille, une entrée prend sa case entière : le ruban de chantier et son étiquette
+   s'alignent sur le bord de la case, quelle que soit la longueur du titre. */
 #screen-menu .menu-entry--small {
+  width: 100%;
   padding: 4px 0;
 }
 
@@ -678,10 +701,16 @@ button:not([class*="occ-"]):disabled {
   line-height: 32px;
 }
 
-/* Le ruban de chantier (`.occ-wip` de la charte) court sur le bord haut : l'entrée
-   descend d'autant pour qu'il ne la touche pas. */
-#screen-menu .menu-wip .menu-entry--small {
-  padding-top: 12px;
+/* Le ruban de chantier (`.occ-wip` de la charte) court juste au-dessus de l'entrée, dans
+   l'espace entre deux lignes : l'entrée reste alignée sur sa voisine terminée. Son
+   étiquette est dans le bouton, pour qu'un lecteur d'écran l'annonce avec lui. */
+.menu-wip::before {
+  top: -12px;
+}
+
+#screen-menu .menu-wip .occ-wip__tag {
+  top: -10px;
+  right: 0;
 }
 
 /* Sous le titre, l'identité ne s'affiche que pour dire pourquoi le jeu reste fermé. */
@@ -917,6 +946,22 @@ button:not([class*="occ-"]):disabled {
   line-height: 32px;
 }
 
+/* Sur un écran bas, les grandes entrées passent à 32 px pour que tout tienne sans défiler. */
+@media (max-height: 760px) {
+  .menu-entry__title {
+    font-size: 32px;
+    line-height: 40px;
+  }
+
+  #screen-menu .menu-play .menu-entry::before {
+    top: 24px;
+  }
+
+  .menu-main {
+    gap: 24px;
+  }
+}
+
 /* Sur un écran étroit, plus de place pour le plateau : tout s'empile dans une colonne. */
 @media (max-width: 960px) {
   .screen--menu {
@@ -927,6 +972,8 @@ button:not([class*="occ-"]):disabled {
       "links";
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto auto auto;
+    /* Les blocs se suivent depuis le haut : étirées, les lignes laisseraient des trous. */
+    align-content: start;
     gap: 32px;
   }
 
@@ -941,6 +988,12 @@ button:not([class*="occ-"]):disabled {
 }
 
 @media (max-width: 560px) {
+  /* Le coin du compte, fixe en haut à droite, prendrait la place de la marque : elle passe
+     dessous. */
+  .screen--menu {
+    padding-top: 72px;
+  }
+
   .menu-entry__title {
     font-size: 32px;
     line-height: 40px;
@@ -990,7 +1043,10 @@ button:not([class*="occ-"]):disabled {
   color: var(--ink-dim);
 }
 
+/* Le défi tient sa ligne, ses deux réponses vont ensemble dessous : sur un panneau étroit,
+   « Refuser » ne part plus seul à la ligne. */
 .friend--challenge .friend__name {
+  flex-basis: 100%;
   color: var(--accepted);
 }
 
