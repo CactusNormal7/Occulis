@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { scenarioFor } from "@occulis/core";
 import type { TeamPreset } from "@occulis/protocol";
-import { initialTeam, remainingAt, secondsLeft, shouldAutoSend, usablePresets } from "./model.js";
+import {
+  clockText,
+  initialTeam,
+  remainingAt,
+  secondsLeft,
+  shouldAutoSend,
+  usablePresets,
+} from "./model.js";
 
 const deployment = scenarioFor("ridge-1").deployment;
 if (deployment === undefined) throw new Error("ridge-1 sans déploiement");
@@ -25,6 +32,12 @@ describe("compte à rebours", () => {
     expect(remainingAt(15_000, 1000, 99_000)).toBe(0);
     expect(secondsLeft(10_001)).toBe(11);
     expect(secondsLeft(0)).toBe(0);
+  });
+
+  it("écrit le temps restant en minutes et secondes, sans descendre sous zéro", () => {
+    expect(clockText(65_000)).toBe("1:05");
+    expect(clockText(8_200)).toBe("0:09");
+    expect(clockText(-500)).toBe("0:00");
   });
 
   it("n'envoie de lui-même qu'un brouillon valide, non verrouillé, une seule fois, juste avant l'échéance", () => {

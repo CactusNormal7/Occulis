@@ -1,0 +1,369 @@
+/*
+ * Le déploiement (`Deployment.vue`), bâti comme le menu : la page entière, pas de carte au
+ * centre. Le bandeau des joueurs et le temps en haut, la composition à gauche, le plateau
+ * en grand à droite, « Verrouiller » en grande entrée sous lui. L'annonce des joueurs
+ * couvre le tout les premières secondes.
+ *
+ * Toutes les couleurs viennent des tokens de la charte (`--occ-*`), comme dans `hud.css`.
+ */
+
+/* La couleur du camp d'un joueur, pour son nom et son repère. */
+.deploy-camp--a {
+  --camp: var(--occ-camp-a);
+  --camp-glow: var(--occ-camp-a-glow);
+}
+
+.deploy-camp--b {
+  --camp: var(--occ-camp-b);
+  --camp-glow: var(--occ-camp-b-glow);
+}
+
+.deploy {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-areas:
+    "band band"
+    "intro board"
+    "slots board"
+    "slots lock";
+  grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 16px 40px;
+  box-sizing: border-box;
+  padding: 24px clamp(24px, 4vw, 48px) 32px;
+  overflow-y: auto;
+  color: var(--occ-ink);
+  scrollbar-color: var(--occ-ink-faint) transparent;
+  scrollbar-width: thin;
+}
+
+.deploy p {
+  margin: 0;
+}
+
+/* ---- Le bandeau ---------------------------------------------------------------------- */
+
+.deploy-band {
+  grid-area: band;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.deploy-band__player {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.deploy-band__player strong {
+  overflow: hidden;
+  color: var(--camp);
+  font-size: 24px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deploy-band__player--end {
+  justify-content: flex-end;
+}
+
+.deploy-band__pip {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: var(--camp);
+  box-shadow: 0 0 10px var(--camp-glow);
+}
+
+.deploy-band__elo,
+.deploy-band__state {
+  color: var(--occ-ink-soft);
+}
+
+.deploy-band__clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.deploy-band__time {
+  font-size: 32px;
+  line-height: 40px;
+}
+
+.deploy-band__cells {
+  display: flex;
+  gap: 2px;
+}
+
+.deploy-band__cells i {
+  width: 12px;
+  height: 4px;
+  background: var(--occ-ink-line);
+}
+
+.deploy-band__cells i.on {
+  background: var(--occ-ink);
+}
+
+/* ---- La composition, à gauche -------------------------------------------------------- */
+
+.deploy-intro {
+  grid-area: intro;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--occ-ink-soft);
+}
+
+.deploy-intro__title {
+  margin: 0;
+  color: var(--occ-ink);
+  font-size: 48px;
+  font-weight: 400;
+  line-height: 56px;
+  text-shadow: 0 0 12px var(--occ-ink-glow);
+}
+
+.builder-slots {
+  grid-area: slots;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.builder-slots__count {
+  color: var(--occ-ink-soft);
+}
+
+/* ---- Le plateau ---------------------------------------------------------------------- */
+
+.builder-board {
+  grid-area: board;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Les actions rapides passent à la ligne plutôt que de déborder de la colonne. */
+.builder-board .occ-quick-bar {
+  flex-wrap: wrap;
+}
+
+/* ---- Verrouiller ----------------------------------------------------------------------- */
+
+.deploy-lock {
+  grid-area: lock;
+  justify-self: end;
+}
+
+/* Une entrée comme celles du menu : le titre en grandes lettres, l'aide dessous, et le
+   repère de sélection devant le titre, tant que le geste est attendu. Préfixée de l'écran :
+   la règle générique des boutons de la page lui donnerait sinon un cadre. */
+.deploy .deploy-lock__entry {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  min-height: 0;
+  margin: 0;
+  padding: 8px 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+  color: var(--occ-ink-soft);
+  font: inherit;
+  text-align: right;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+}
+
+.deploy-lock__title {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--occ-ink);
+  font-size: 48px;
+  line-height: 56px;
+  text-shadow: 0 0 12px var(--occ-ink-glow);
+}
+
+.deploy-lock__title::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: var(--occ-selection);
+  box-shadow: 0 0 10px var(--occ-selection-glow);
+}
+
+.deploy .deploy-lock__entry:focus-visible {
+  outline: 1px dashed var(--occ-ink-soft);
+  outline-offset: 2px;
+}
+
+.deploy .deploy-lock__entry:disabled {
+  cursor: default;
+}
+
+.deploy-lock__entry:disabled .deploy-lock__title::before {
+  display: none;
+}
+
+.deploy-lock__entry:disabled .deploy-lock__title {
+  color: var(--occ-ink-dim);
+  text-shadow: none;
+}
+
+/* ---- L'annonce ------------------------------------------------------------------------- */
+
+/* Les deux joueurs face à face, en grand, chacun dans la couleur de son camp. */
+.deploy-announce {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  gap: 32px;
+  box-sizing: border-box;
+  padding: 72px clamp(24px, 5vw, 72px) 48px;
+  background: var(--occ-bg);
+}
+
+.deploy-announce__player {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.deploy-announce__player--end {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.deploy-announce__tag {
+  color: var(--camp);
+}
+
+.deploy-announce__name {
+  margin: 0;
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--camp);
+  font-size: 96px;
+  font-weight: 400;
+  line-height: 104px;
+  text-overflow: ellipsis;
+  text-shadow: 0 0 24px var(--camp-glow);
+  white-space: nowrap;
+}
+
+.deploy .deploy-announce__elo {
+  margin-top: 16px;
+  font-size: 32px;
+  line-height: 40px;
+}
+
+.deploy-announce__line {
+  color: var(--occ-ink-soft);
+}
+
+.deploy-announce__feats {
+  color: var(--occ-selection);
+}
+
+.deploy-announce__versus {
+  color: var(--occ-ink-dim);
+  font-size: 24px;
+}
+
+.deploy-announce__foot {
+  grid-column: 1 / -1;
+  color: var(--occ-ink-soft);
+  text-align: center;
+}
+
+.deploy-announce-leave-active {
+  transition: opacity 400ms ease-out;
+}
+
+.deploy-announce-leave-to {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deploy-announce-leave-active {
+    transition: none;
+  }
+}
+
+/* ---- Écrans étroits -------------------------------------------------------------------- */
+
+/* Sous 960 px, tout s'empile et la page défile : le plateau garde une hauteur à lui. */
+@media (max-width: 960px) {
+  .deploy {
+    grid-template-areas:
+      "band"
+      "intro"
+      "board"
+      "lock"
+      "slots";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    gap: 24px;
+  }
+
+  /* Une hauteur fixe : le plateau prend ce que la barre d'outils lui laisse. */
+  .builder-board {
+    height: 560px;
+  }
+
+  .builder-slots {
+    overflow: visible;
+  }
+
+  .deploy-announce {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-content: center;
+  }
+
+  .deploy-announce__player--end {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .deploy-announce__name {
+    font-size: 48px;
+    line-height: 56px;
+  }
+}
+
+@media (max-width: 560px) {
+  .deploy-band {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .deploy-band__player--end {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+
+  .deploy-intro__title,
+  .deploy-lock__title {
+    font-size: 32px;
+    line-height: 40px;
+  }
+}

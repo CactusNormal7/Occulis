@@ -4,6 +4,10 @@
  * la zone à droite. Il sert au déploiement (`prepare/`) comme à la préparation hors
  * partie (`presets/`) — l'état vit chez l'appelant (`v-model`), ce composant ne fait que le
  * montrer et le modifier par `team-builder/model.ts`.
+ *
+ * Deux dispositions : en cartes, pour la préparation ; en scène (`stage`), pour le
+ * déploiement, où la liste et le plateau sont deux blocs nus que la page place elle-même
+ * dans sa grille (`.builder-slots`, `.builder-board`) — le plateau y prend toute la place.
  */
 import { computed } from "vue";
 import type { Board, Coord, PlayerId, Ruleset, TeamEntry } from "@occulis/core";
@@ -42,6 +46,8 @@ const props = defineProps<{
   defaultTeam?: readonly TeamEntry[] | undefined;
   /** Verrouillée : on regarde, on ne touche plus. */
   locked?: boolean | undefined;
+  /** La disposition : en cartes (par défaut) ou en scène, pour le déploiement. */
+  layout?: "cards" | "stage" | undefined;
 }>();
 
 const draft = defineModel<TeamDraft>({ required: true });
@@ -66,7 +72,59 @@ function initialOf(kind: string): string {
 </script>
 
 <template>
-  <CardGrid>
+  <template v-if="layout === 'stage'">
+    <div class="builder-slots">
+      <p class="builder-slots__count">
+        {{ text.progress(placedCount(draft), draft.slots.length) }}
+      </p>
+      <ChoiceList :label="text.board.label">
+        <SlotRow
+          v-for="(slot, index) in draft.slots"
+          :key="index"
+          :draft="draft"
+          :index="index"
+          :ruleset="ruleset"
+          :side="side"
+          :locked="locked === true"
+          @change="change"
+        />
+      </ChoiceList>
+      <FormMessage v-if="!check.ok && complete" tone="error">
+        {{ describeTeamError(check.error) }}
+      </FormMessage>
+    </div>
+    <div class="builder-board">
+      <PlacementBoard
+        fill
+        :board="board"
+        :side="side"
+        :zone="zone"
+        :opponent-zone="opponentZone"
+        :draft="draft"
+        :initial-of="initialOf"
+        @pick="(coord: Coord) => change(clickTile(draft, coord, zone))"
+      />
+      <Toolbar v-if="locked !== true">
+        <ToolbarText>{{ text.board.hint }}</ToolbarText>
+        <QuickBar>
+          <Button size="sm" @click="change(autoFill(draft, zone))">{{
+            text.actions.autoFill
+          }}</Button>
+          <Button
+            v-if="defaultTeam !== undefined"
+            size="sm"
+            @click="change(fromEntries(ruleset, defaultTeam))"
+          >
+            {{ text.actions.defaults }}
+          </Button>
+          <Button size="sm" variant="ghost" @click="change(clear(draft))">
+            {{ text.actions.reset }}
+          </Button>
+        </QuickBar>
+      </Toolbar>
+    </div>
+  </template>
+  <CardGrid v-else>
     <CardColumn>
       <Card :title="text.progress(placedCount(draft), draft.slots.length)">
         <ChoiceList :label="text.board.label">

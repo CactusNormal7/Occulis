@@ -5,6 +5,8 @@ export const prepare = {
     lead: "Accept to start the match.",
     accept: "Accept",
     decline: "Decline",
+    acceptHint: "Deployment starts once you have both accepted",
+    declineHint: "Back to the menu",
     accepted: "Accepted",
     waitingOpponent: "Waiting for your opponent…",
     opponentAccepted: "Your opponent accepted.",
@@ -32,6 +34,8 @@ export const prepare = {
     waitingOpponent: "Waiting for your opponent…",
     opponentLocked: "Your opponent is ready.",
     opponentPending: "Your opponent is still deploying.",
+    opponentDeploying: "deploying",
+    opponentReady: "ready",
     remaining: (seconds: number) => `${seconds} s left`,
     timeoutNote:
       "When time runs out, your current layout is used if complete, otherwise the default one.",

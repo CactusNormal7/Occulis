@@ -11,7 +11,8 @@ import { type MenuPosition, menuPosition } from "./menu-board-model.js";
  *
  * Il se redessine quand son canevas change de taille et quand le thème change (attribut
  * `data-theme` de `<html>`, posé par `theme/theme-choice.ts`), puisque ses couleurs
- * viennent de `look()`.
+ * viennent de `look()`. Le menu et l'attente le gardent toute la vie de la page ; la
+ * fenêtre « partie trouvée », qui va et vient, rend la fonction qui le retire.
  */
 
 /** La marge autour du plateau, en pixels CSS, avant l'agrandissement. */
@@ -24,9 +25,9 @@ const ZOOM = 1.3;
 /** Le décalage vers la droite qui fait déborder le plateau de ce côté, en part de largeur. */
 const SHIFT_RIGHT = 0.12;
 
-export function mountMenuBoard(canvas: HTMLCanvasElement): void {
+export function mountMenuBoard(canvas: HTMLCanvasElement): () => void {
   const context = canvas.getContext("2d");
-  if (context === null) return;
+  if (context === null) return () => undefined;
   const position = menuPosition();
   const base = {
     tileWidth: METRICS.tileWidth,
@@ -42,11 +43,14 @@ export function mountMenuBoard(canvas: HTMLCanvasElement): void {
     paint(context, position, { ...base, rotation: 0, scale }, size);
   };
 
-  new ResizeObserver(draw).observe(canvas);
-  new MutationObserver(draw).observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["data-theme"],
-  });
+  const resize = new ResizeObserver(draw);
+  resize.observe(canvas);
+  const theme = new MutationObserver(draw);
+  theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => {
+    resize.disconnect();
+    theme.disconnect();
+  };
 }
 
 function paint(

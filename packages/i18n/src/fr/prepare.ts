@@ -6,6 +6,8 @@ export const prepare: Messages["prepare"] = {
     lead: "Acceptez pour lancer la partie.",
     accept: "Accepter",
     decline: "Refuser",
+    acceptHint: "Le déploiement commence quand vous aurez accepté tous les deux",
+    declineHint: "Retour au menu",
     accepted: "Acceptée",
     waitingOpponent: "En attente de votre adversaire…",
     opponentAccepted: "Votre adversaire a accepté.",
@@ -33,6 +35,8 @@ export const prepare: Messages["prepare"] = {
     waitingOpponent: "En attente de votre adversaire…",
     opponentLocked: "Votre adversaire est prêt.",
     opponentPending: "Votre adversaire se déploie encore.",
+    opponentDeploying: "se déploie",
+    opponentReady: "prêt",
     remaining: (seconds) => `${seconds} s restantes`,
     timeoutNote:
       "À l'échéance, votre placement est retenu s'il est complet, sinon celui par défaut.",

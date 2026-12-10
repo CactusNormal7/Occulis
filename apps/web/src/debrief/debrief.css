@@ -1,0 +1,212 @@
+/*
+ * L'écran de fin (`DebriefView.vue`), bâti sur le gabarit du menu (`.screen--menu` de
+ * `ui/ui.css` : marque, entrées en grandes lettres, repère de sélection). Il n'est pas
+ * fixé à la fenêtre comme le menu : il occupe le premier écran, et le replay suit dessous,
+ * dans la page qui défile.
+ *
+ * Toutes les couleurs viennent des tokens de la charte (`--occ-*`).
+ */
+
+.debrief-camp--a {
+  --camp: var(--occ-camp-a);
+  --camp-glow: var(--occ-camp-a-glow);
+}
+
+.debrief-camp--b {
+  --camp: var(--occ-camp-b);
+  --camp-glow: var(--occ-camp-b-glow);
+}
+
+/* L'îlot pleine page pose ses écrans dans une colonne de 1 240 px (`.occ-page`) : la fin
+   de partie prend toute la largeur, comme le menu. */
+.occ-page:has(> .debrief) {
+  max-width: none;
+  padding: 0;
+}
+
+/* Deux classes : passe devant la disposition fixe du menu. */
+.screen--menu.debrief {
+  position: relative;
+  inset: auto;
+  min-height: 100vh;
+  grid-template-areas:
+    "brand brand"
+    "main side"
+    "strip strip";
+  grid-template-columns: minmax(0, 640px) minmax(280px, 400px);
+  justify-content: space-between;
+  overflow: visible;
+}
+
+.debrief p {
+  margin: 0;
+}
+
+.debrief-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-left: 24px;
+}
+
+.debrief-title {
+  margin: 0;
+  color: var(--camp, var(--occ-ink));
+  font-size: 112px;
+  font-weight: 400;
+  line-height: 120px;
+  text-shadow: 0 0 24px var(--camp-glow, var(--occ-ink-glow));
+}
+
+.debrief-reason {
+  max-width: 520px;
+  color: var(--occ-ink-soft);
+}
+
+.debrief .debrief-elo {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 16px;
+  color: var(--occ-ink-soft);
+}
+
+.debrief-elo strong {
+  color: var(--occ-ink);
+  font-size: 48px;
+  font-weight: 400;
+  line-height: 56px;
+}
+
+/* ---- Les chiffres, à droite ----------------------------------------------------------- */
+
+.debrief-side {
+  grid-area: side;
+  align-self: safe center;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.debrief-stats {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.debrief-stats caption {
+  margin-bottom: 8px;
+  color: var(--occ-ink);
+  text-align: left;
+}
+
+.debrief-stats :is(th, td) {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--occ-ink-line);
+  font-weight: 400;
+  text-align: right;
+}
+
+.debrief-stats thead th {
+  color: var(--camp);
+}
+
+.debrief-stats tbody th {
+  color: var(--occ-ink-soft);
+  text-align: left;
+}
+
+.debrief-feats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.debrief-feats__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.debrief-feats__lead {
+  color: var(--occ-ink-soft);
+}
+
+.debrief-feats ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.debrief-feats li {
+  display: flex;
+  flex-direction: column;
+}
+
+.debrief-feats strong {
+  color: var(--occ-selection);
+  font-weight: 400;
+}
+
+.debrief-feats small {
+  color: var(--occ-ink-soft);
+  font-size: 16px;
+}
+
+/* ---- La fiche de la partie, en pied ---------------------------------------------------- */
+
+.debrief-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 48px;
+  margin: 0;
+}
+
+.debrief-facts dt {
+  color: var(--occ-ink-dim);
+}
+
+.debrief-facts dd {
+  margin: 0;
+  color: var(--occ-ink);
+}
+
+.debrief-facts--column {
+  gap: 16px 32px;
+}
+
+.debrief-strip {
+  grid-area: strip;
+  margin-left: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--occ-ink-line);
+}
+
+/* ---- Le replay, sous le premier écran -------------------------------------------------- */
+
+.debrief-replay {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 32px clamp(24px, 5vw, 72px) 48px;
+}
+
+@media (max-width: 960px) {
+  .screen--menu.debrief {
+    grid-template-areas:
+      "brand"
+      "main"
+      "side"
+      "strip";
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .debrief-title {
+    font-size: 64px;
+    line-height: 72px;
+  }
+}

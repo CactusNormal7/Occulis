@@ -16,7 +16,7 @@ const t = computed(() => messages.value.game.hud);
 </script>
 
 <template>
-  <section class="hud-log hud-panel" :aria-label="t.journal">
+  <section class="hud-log" :aria-label="t.journal">
     <h2 class="hud-log__title hud-caps hud-dim">{{ t.journal }}</h2>
     <ol class="hud-journal">
       <li

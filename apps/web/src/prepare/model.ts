@@ -19,6 +19,12 @@ export function secondsLeft(ms: number): number {
   return Math.ceil(ms / 1000);
 }
 
+/** Le temps restant en minutes et secondes, à la seconde supérieure : « 1:05 », « 0:09 ». */
+export function clockText(ms: number): string {
+  const seconds = Math.max(0, secondsLeft(ms));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 /**
  * Juste avant l'échéance, un brouillon complet et valide part de lui-même : le joueur qui
  * a tout posé sans verrouiller garde son placement plutôt que celui par défaut. Le délai

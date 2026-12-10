@@ -106,10 +106,18 @@ export function describeWaiting(
 ): string {
   const m = messages().game.waiting;
   if (seeking === "quick") return m.quick;
-  if (seeking === "join") return m.join;
   if (seeking === "challenge") return m.challenge(friend ?? m.someone);
   if (seeking === "watch") return m.watch(friend ?? m.someone);
-  return code === undefined ? m.opening : m.hosting;
+  // Entrer dans une partie, ou attendre son code : le titre dit tout, la note se tait.
+  if (seeking === "join" || code === undefined) return "";
+  return m.hosting;
+}
+
+/** Le titre de l'écran d'attente : ce qui se passe, en quelques mots. */
+export function describeWaitingTitle(seeking: Seeking, code: string | undefined): string {
+  const m = messages().game.waiting.title;
+  if (seeking === "host") return code === undefined ? m.opening : m.hosting;
+  return m[seeking];
 }
 
 /** Ce que le menu affiche du compte : le pseudo, et l'état de la vérification. */

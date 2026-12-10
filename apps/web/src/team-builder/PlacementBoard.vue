@@ -17,6 +17,8 @@ const props = defineProps<{
   draft: TeamDraft;
   /** L'initiale dessinée sur une pièce. */
   initialOf: (kind: string) => string;
+  /** Prendre toute la hauteur du bloc parent plutôt qu'une hauteur bornée. */
+  fill?: boolean | undefined;
 }>();
 
 const emit = defineEmits<{ pick: [coord: Coord] }>();
@@ -59,7 +61,11 @@ onBeforeUnmount(() => placement.value?.destroy());
   <canvas
     ref="canvas"
     :aria-label="text.label"
-    style="display: block; width: 100%; height: clamp(300px, 52vh, 520px)"
+    :style="
+      fill === true
+        ? 'display: block; width: 100%; flex: 1 1 0; min-height: 320px'
+        : 'display: block; width: 100%; height: clamp(300px, 52vh, 520px)'
+    "
   />
   <Toolbar>
     <QuickBar>

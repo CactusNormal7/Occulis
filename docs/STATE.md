@@ -45,6 +45,7 @@ Plafond ~60 lignes. Les entrées plus anciennes partent dans [history/](history/
 
 - Rendu isométrique pixel art (tampon réduit, plateau agrandi au plus proche voisin), 3 thèmes non tranchés (Obsidienne, Reliquaire, Astral), animations pures du temps.
 - **Menu plein écran (2026-12-10)** : entrées de jeu en grand à gauche, plateau de la carte courante en fond (Canvas 2D, fog du camp A), amis dans le coin ; Codex, Problèmes et Archives annoncés sous le ruban de chantier, non implémentés.
+- **Écrans de partie au gabarit du menu (2026-12-10)** : attente et « partie trouvée » en pleine page sur le plateau, annonce des joueurs puis déploiement à plateau large, ATH sans cadres, abandon en bulle sous son bouton, écran de fin en pleine page (replay dessous). Maquettes : artefact « whiteboard » de la refonte.
 - **Voile tramé du changement de thème : acté, verrouillé par `veil.test.ts`, ne jamais le retoucher sans demande explicite.**
 - Aucune partie locale (hot-seat retiré, implementation-notes 18). Un coup se joue à la souris seulement (saisie au clavier retirée le 2026-11-20) ; la sélection filtre `legalActions`, elle ne redéduit jamais la légalité.
 - **ATH « Bandeaux » (2026-11-20)** : plaques des deux camps avec leur composition, tour, fiche de pièce, journal tel que vu, caméra, légende, alertes d'échec et de départ adverse ; un glyphe pixel par type de pièce (obélisque gardé derrière `PIECE_STYLE`). Protocole 9 (`players`, `opponent-presence`).

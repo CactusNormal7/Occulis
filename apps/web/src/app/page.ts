@@ -19,9 +19,9 @@ export function boardElement(): HTMLDivElement {
   return element<HTMLDivElement>("app");
 }
 
-/** Le canevas du plateau en fond du menu. */
-export function menuBoardElement(): HTMLCanvasElement {
-  return element<HTMLCanvasElement>("menu-board");
+/** Les canevas du plateau en fond : celui du menu, puis celui de l'attente. */
+export function backdropBoardElements(): readonly HTMLCanvasElement[] {
+  return [element<HTMLCanvasElement>("menu-board"), element<HTMLCanvasElement>("waiting-board")];
 }
 
 export function settingsElements(): SettingsElements {
@@ -58,9 +58,12 @@ export function shellElements(board: HTMLElement): ShellElements {
     joinForm: element<HTMLFormElement>("join-form"),
     joinCode: element<HTMLInputElement>("join-code"),
     join: element<HTMLButtonElement>("play-join"),
+    waitingTitle: element<HTMLElement>("waiting-title"),
     waitingNote: element<HTMLElement>("waiting-note"),
     waitingCode: element<HTMLElement>("waiting-code"),
+    waitingElapsed: element<HTMLElement>("waiting-elapsed"),
     copy: element<HTMLButtonElement>("waiting-copy"),
+    copyTitle: element<HTMLElement>("waiting-copy-title"),
     cancel: element<HTMLButtonElement>("waiting-cancel"),
   };
 }

@@ -258,20 +258,41 @@
       </section>
 
       <!-- Attente d'un adversaire, appariement ou salon privé. -->
-      <section id="screen-waiting" class="screen" hidden>
-        <div class="panel">
-          <h1>Occulis</h1>
-          <!-- L'attente : un œil de huit pixels qui tourne, le temps qu'un adversaire paraisse. -->
-          <div class="waiting-orbit" aria-hidden="true">
-            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      <!-- Bâti comme le menu : le plateau en fond, ce qui se passe en grand à gauche, puis
+           les deux gestes possibles en entrées. -->
+      <section id="screen-waiting" class="screen screen--menu screen--waiting" hidden>
+        <canvas id="waiting-board" class="menu-board" aria-hidden="true"></canvas>
+        <p class="menu-brand">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
+            <path d="M4 7.5l8 4.5 8-4.5M12 12v9" />
+          </svg>
+          <span data-i18n="game.title">Occulis</span>
+        </p>
+        <div class="menu-main">
+          <div class="waiting-head">
+            <h1 id="waiting-title" class="waiting-title"></h1>
+            <p id="waiting-code" class="waiting-code" hidden></p>
+            <p id="waiting-note" role="status"></p>
           </div>
-          <p id="waiting-code" class="code" hidden></p>
-          <button id="waiting-copy" type="button" class="quiet" hidden>Copy</button>
-          <p id="waiting-note" role="status"></p>
-          <button id="waiting-cancel" type="button" class="quiet" data-i18n="game.waiting.cancel">
-            Cancel
-          </button>
+          <div class="menu-play">
+            <button id="waiting-copy" type="button" class="menu-entry menu-entry--lead" hidden>
+              <span id="waiting-copy-title" class="menu-entry__title">Copy the code</span>
+              <small data-i18n="game.waiting.copyHint">To paste wherever you like</small>
+            </button>
+            <button id="waiting-cancel" type="button" class="menu-entry">
+              <span class="menu-entry__title" data-i18n="game.waiting.cancel">Cancel</span>
+              <small data-i18n="game.waiting.cancelHint">Back to the menu</small>
+            </button>
+          </div>
         </div>
+        <!-- L'attente : un œil de huit pixels qui tourne, et le temps écoulé. -->
+        <p class="menu-links waiting-clock">
+          <span class="waiting-orbit" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </span>
+          <span id="waiting-elapsed"></span>
+        </p>
       </section>
 
       <!-- Le déploiement : annonce de l'adversaire, puis composition et placement de

@@ -11,13 +11,13 @@ const t = computed(() => messages.value.game.hud);
 </script>
 
 <template>
-  <section class="hud-turn hud-panel" aria-live="polite">
+  <section class="hud-turn" aria-live="polite">
     <div class="hud-turn__number">
       <span class="hud-caps hud-dim">{{ t.turn }}</span>
       <span class="hud-turn__count">{{ turn.number }}</span>
     </div>
     <!-- La clé rejoue le tracé de la ligne à chaque changement : un trait neuf se lit comme neuf. -->
-    <p :key="turn.line" class="hud-turn__line hud-caps" :data-tone="turn.tone">
+    <p :key="turn.line" class="hud-turn__line" :data-tone="turn.tone">
       {{ turn.line }}
     </p>
   </section>

@@ -31,15 +31,25 @@ export const game: Messages["game"] = {
     unverified: (handle) => `${handle} · adresse non vérifiée, le jeu reste fermé`,
   },
   waiting: {
-    copy: "Copier",
+    copy: "Copier le code",
     copied: "Copié",
+    copyHint: "Pour le coller où vous voulez",
     cancel: "Annuler",
-    quick: "Recherche d'un adversaire…",
-    join: "Entrée dans la partie…",
-    opening: "Ouverture de la partie…",
-    hosting: "Transmettez ce code à votre adversaire, puis attendez son arrivée.",
-    challenge: (friend) => `Défi envoyé à ${friend}. En attente de sa réponse…`,
-    watch: (friend) => `Ouverture de la partie de ${friend}…`,
+    cancelHint: "Retour au menu",
+    elapsed: (time) => `En attente depuis ${time}`,
+    title: {
+      quick: "Recherche d'un adversaire",
+      join: "Entrée dans la partie",
+      opening: "Ouverture de la partie",
+      hosting: "Votre code",
+      challenge: "Défi envoyé",
+      watch: "Ouverture de la partie",
+    },
+    quick: "Le premier adversaire disponible. L'onglet clignotera à son arrivée.",
+    hosting:
+      "Transmettez ce code à votre adversaire : il le saisit dans « Rejoindre une partie », au menu.",
+    challenge: (friend) => `${friend} n'a pas encore répondu.`,
+    watch: (friend) => `La partie de ${friend}.`,
     someone: "votre ami",
   },
   roomFault: {
@@ -56,6 +66,7 @@ export const game: Messages["game"] = {
     leaveConfirm:
       "Quitter la partie, c'est l'abandonner : votre adversaire l'emporte, et vous passez tous deux à l'écran de fin.",
     leaveAction: "Abandonner",
+    leaveCancel: "Continuer la partie",
     pending: "Coup déjà envoyé : réponse du serveur en attente.",
   },
   actionError: {
@@ -165,6 +176,7 @@ export const game: Messages["game"] = {
       moves: "coups",
       map: "carte",
       rules: "règles",
+      kind: "partie",
       finished: "fin",
     },
     stats: {
@@ -184,6 +196,9 @@ export const game: Messages["game"] = {
       placeholder: "Faits d'armes factices : ceux d'une partie ne sont pas encore calculés.",
     },
     playAgain: "Rejouer",
+    review: "Revoir la partie",
+    reviewHint: "Coup par coup, des deux côtés",
+    eloNow: (before, after) => `Elo : ${before}, désormais ${after}`,
     menu: "Retour au menu",
     closed:
       "Cet écran de fin est fermé : les deux joueurs l'ont quitté. La partie reste dans votre historique.",

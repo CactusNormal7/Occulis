@@ -17,7 +17,7 @@ import { Navigation } from "./app/navigation.js";
 import {
   boardElement,
   friendsPanelElements,
-  menuBoardElement,
+  backdropBoardElements,
   settingsElements,
   shellElements,
 } from "./app/page.js";
@@ -69,7 +69,7 @@ function main(): void {
     onTeams: openTeams,
   });
   // Dessiné avant que le menu paraisse : il paraît d'un seul tenant, plateau compris.
-  mountMenuBoard(menuBoardElement());
+  for (const canvas of backdropBoardElements()) mountMenuBoard(canvas);
   const navigation = new Navigation(shell, settings);
   const islands = new Islands({
     hud: matchHud,

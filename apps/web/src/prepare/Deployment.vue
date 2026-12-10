@@ -1,32 +1,24 @@
 <script setup lang="ts">
 /**
- * L'écran de déploiement : l'annonce de l'adversaire, puis la composition et le placement
- * de l'équipe, avant l'échéance. L'annonce entre en scène puis se range en bandeau au
- * bout de quelques secondes ; le constructeur d'équipe est dessous dès le départ, le
- * temps courant déjà.
+ * L'écran de déploiement : l'annonce des deux joueurs, puis la composition et le placement
+ * de l'équipe, avant l'échéance. L'annonce prend la page entière quelques secondes, puis
+ * s'efface sur l'écran de déploiement, déjà monté dessous, le temps courant déjà : le
+ * bandeau des joueurs et le temps en haut, la composition à gauche, le plateau en grand,
+ * « Verrouiller » en bas à droite. La mise en page est dans `deploy.css`.
  *
  * Le serveur ne dit rien du placement adverse — seulement s'il est verrouillé.
  */
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { rulesetFor, type Board, type PlayerId, type TeamEntry } from "@occulis/core";
-import type { TeamPreset } from "@occulis/protocol";
-import {
-  Badge,
-  Button,
-  CountdownRing,
-  FormMessage,
-  PageHead,
-  Reveal,
-  SelectField,
-  useMessages,
-} from "@occulis/ui";
+import type { PlayerCard, TeamPreset } from "@occulis/protocol";
+import { FormMessage, SelectField, useMessages } from "@occulis/ui";
 import type { DeploymentState } from "../net/session.js";
 import { fromEntries, toEntries, verdict, type TeamDraft } from "../team-builder/model.js";
 import TeamBuilder from "../team-builder/TeamBuilder.vue";
-import CardPlate from "./CardPlate.vue";
+import "./deploy.css";
 import { useRemaining } from "./clock.js";
 import { DEPLOYMENT_TOTAL_MS } from "./constants.js";
-import { initialTeam, presetTeam, secondsLeft, shouldAutoSend, usablePresets } from "./model.js";
+import { clockText, initialTeam, presetTeam, shouldAutoSend, usablePresets } from "./model.js";
 
 const props = defineProps<{
   player: PlayerId;
@@ -44,8 +36,10 @@ const props = defineProps<{
 
 const emit = defineEmits<{ deploy: [team: readonly TeamEntry[]] }>();
 
-/** Combien de temps l'annonce occupe l'écran avant de se ranger en bandeau. */
+/** Combien de temps l'annonce occupe l'écran avant de laisser place au déploiement. */
 const REVEAL_MS = 2600;
+/** Le temps en cases sous le chiffre : chacune vaut un dixième du temps total. */
+const CLOCK_CELLS = 10;
 
 const messages = useMessages();
 const text = computed(() => messages.value.prepare);
@@ -58,6 +52,20 @@ const remaining = useRemaining(
 );
 const locked = computed(() => props.deployment.locks.self);
 const opponent = computed<PlayerId>(() => (props.player === "A" ? "B" : "A"));
+const clockCells = computed(() => {
+  const lit = Math.ceil((remaining.value / DEPLOYMENT_TOTAL_MS) * CLOCK_CELLS);
+  return Array.from({ length: CLOCK_CELLS }, (_, index) => index < lit);
+});
+
+/** Ce qu'une plaque d'annonce dit d'un joueur : Elo, bilan, faits d'armes par leur nom. */
+function recordOf(card: PlayerCard): string {
+  const { reveal } = text.value;
+  return card.played === 0 ? reveal.newcomer : reveal.record(card.played, card.won);
+}
+
+function featsOf(card: PlayerCard): string {
+  return card.feats.map((id) => messages.value.feats.names[id] ?? id).join(" · ");
+}
 
 function startingDraft(): TeamDraft {
   const { presets, scenario, rulesetVersion, player, deployment } = props;
@@ -130,54 +138,79 @@ onBeforeUnmount(() => clearTimeout(compactTimer));
 </script>
 
 <template>
-  <div class="occ-stack">
-    <Reveal :compact="compact" :versus="text.reveal.versus">
-      <template #self>
-        <CardPlate :card="deployment.self" :camp="player" self align="start" />
-      </template>
-      <template #opponent>
-        <CardPlate :card="deployment.opponent" :camp="opponent" :self="false" align="end" />
-      </template>
-      <template #footer>
-        <Badge tone="strong">{{
-          deployment.rated ? text.reveal.rated : text.reveal.unrated
-        }}</Badge>
-      </template>
-    </Reveal>
-
-    <PageHead :title="text.deploy.title">
-      <template #tools>
-        <SelectField
-          v-if="usable.length > 0 && !locked"
-          :label="text.deploy.preset"
-          model-value=""
-          :options="presetOptions"
-          @update:model-value="choosePreset"
-        />
-        <CountdownRing
-          :total-ms="DEPLOYMENT_TOTAL_MS"
-          :remaining-ms="remaining"
-          :label="text.remaining"
+  <div class="deploy" :class="`deploy--${player.toLowerCase()}`">
+    <Transition name="deploy-announce">
+      <section v-if="!compact" class="deploy-announce" :aria-label="text.reveal.versus">
+        <div class="deploy-announce__player" :class="`deploy-camp--${player.toLowerCase()}`">
+          <p class="deploy-announce__tag">{{ text.reveal.you }}</p>
+          <h1 class="deploy-announce__name">{{ deployment.self.handle }}</h1>
+          <p class="deploy-announce__elo">{{ text.reveal.elo(deployment.self.elo) }}</p>
+          <p class="deploy-announce__line">{{ recordOf(deployment.self) }}</p>
+          <p v-if="deployment.self.feats.length > 0" class="deploy-announce__feats">
+            {{ featsOf(deployment.self) }}
+          </p>
+        </div>
+        <p class="deploy-announce__versus">{{ text.reveal.versus }}</p>
+        <div
+          class="deploy-announce__player deploy-announce__player--end"
+          :class="`deploy-camp--${opponent.toLowerCase()}`"
         >
-          {{ secondsLeft(remaining) }}
-        </CountdownRing>
-        <Button
-          variant="primary"
-          :icon="locked ? undefined : 'shield'"
-          :disabled="locked || sent || !valid"
-          @click="send"
-        >
-          {{ locked ? text.deploy.locked : text.deploy.lock }}
-        </Button>
-      </template>
-    </PageHead>
+          <p class="deploy-announce__tag">&nbsp;</p>
+          <h2 class="deploy-announce__name">{{ deployment.opponent.handle }}</h2>
+          <p class="deploy-announce__elo">{{ text.reveal.elo(deployment.opponent.elo) }}</p>
+          <p class="deploy-announce__line">{{ recordOf(deployment.opponent) }}</p>
+          <p v-if="deployment.opponent.feats.length > 0" class="deploy-announce__feats">
+            {{ featsOf(deployment.opponent) }}
+          </p>
+        </div>
+        <p class="deploy-announce__foot">
+          {{ deployment.rated ? text.reveal.rated : text.reveal.unrated }}
+        </p>
+      </section>
+    </Transition>
 
-    <FormMessage tone="info">{{ status }}</FormMessage>
-    <FormMessage v-if="rejection !== undefined && !locked" tone="error">{{
-      rejection
-    }}</FormMessage>
+    <header class="deploy-band">
+      <p class="deploy-band__player" :class="`deploy-camp--${player.toLowerCase()}`">
+        <span class="deploy-band__pip" aria-hidden="true"></span>
+        <strong>{{ deployment.self.handle }}</strong>
+        <span class="deploy-band__elo">{{ deployment.self.elo }}</span>
+      </p>
+      <div class="deploy-band__clock" role="timer" :aria-label="text.remaining">
+        <span class="deploy-band__time">{{ clockText(remaining) }}</span>
+        <span class="deploy-band__cells" aria-hidden="true">
+          <i v-for="(on, index) in clockCells" :key="index" :class="{ on }"></i>
+        </span>
+      </div>
+      <p
+        class="deploy-band__player deploy-band__player--end"
+        :class="`deploy-camp--${opponent.toLowerCase()}`"
+      >
+        <span class="deploy-band__state">{{
+          deployment.locks.opponent ? text.deploy.opponentReady : text.deploy.opponentDeploying
+        }}</span>
+        <span class="deploy-band__elo">{{ deployment.opponent.elo }}</span>
+        <strong>{{ deployment.opponent.handle }}</strong>
+        <span class="deploy-band__pip" aria-hidden="true"></span>
+      </p>
+    </header>
+
+    <div class="deploy-intro">
+      <h1 class="deploy-intro__title">{{ text.deploy.title }}</h1>
+      <p role="status">{{ status }}</p>
+      <FormMessage v-if="rejection !== undefined && !locked" tone="error">{{
+        rejection
+      }}</FormMessage>
+      <SelectField
+        v-if="usable.length > 0 && !locked"
+        :label="text.deploy.preset"
+        model-value=""
+        :options="presetOptions"
+        @update:model-value="choosePreset"
+      />
+    </div>
 
     <TeamBuilder
+      layout="stage"
       :model-value="draft"
       :ruleset="ruleset"
       :board="board"
@@ -188,6 +221,17 @@ onBeforeUnmount(() => clearTimeout(compactTimer));
       :locked="locked || sent"
       @update:model-value="edit"
     />
-    <small v-if="!locked" class="occ-muted">{{ text.deploy.timeoutNote }}</small>
+
+    <div class="deploy-lock">
+      <button
+        type="button"
+        class="deploy-lock__entry"
+        :disabled="locked || sent || !valid"
+        @click="send"
+      >
+        <span class="deploy-lock__title">{{ locked ? text.deploy.locked : text.deploy.lock }}</span>
+        <small v-if="!locked">{{ text.deploy.timeoutNote }}</small>
+      </button>
+    </div>
   </div>
 </template>

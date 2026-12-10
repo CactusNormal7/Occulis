@@ -1,6 +1,6 @@
 import { type Identity, canPlay } from "../net/auth.js";
 import type { QueueSeeking, Stage } from "./flow.js";
-import { describeIdentity, describeWaiting } from "./messages.js";
+import { describeIdentity, describeWaiting, describeWaitingTitle } from "./messages.js";
 import { messages } from "../locale/current.js";
 import { sweepVeil } from "./veil.js";
 
@@ -55,9 +55,12 @@ export interface ShellElements {
   readonly joinCode: HTMLInputElement;
   readonly join: HTMLButtonElement;
 
+  readonly waitingTitle: HTMLElement;
   readonly waitingNote: HTMLElement;
   readonly waitingCode: HTMLElement;
+  readonly waitingElapsed: HTMLElement;
   readonly copy: HTMLButtonElement;
+  readonly copyTitle: HTMLElement;
   readonly cancel: HTMLButtonElement;
 }
 
@@ -120,9 +123,29 @@ export function attachShell(options: ShellOptions): Shell {
 
   e.copy.addEventListener("click", () => {
     void navigator.clipboard?.writeText(e.waitingCode.textContent ?? "").then(() => {
-      e.copy.textContent = messages().game.waiting.copied;
+      e.copyTitle.textContent = messages().game.waiting.copied;
     });
   });
+
+  /** Le temps passé à attendre, compté depuis l'entrée dans l'attente, à la seconde. */
+  let waitingSince: number | undefined;
+  let waitingClock: ReturnType<typeof setInterval> | undefined;
+  const showElapsed = (): void => {
+    if (waitingSince === undefined) return;
+    const seconds = Math.floor((Date.now() - waitingSince) / 1000);
+    const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+    e.waitingElapsed.textContent = messages().game.waiting.elapsed(time);
+  };
+  const followWaiting = (waiting: boolean): void => {
+    if (waiting && waitingSince === undefined) {
+      waitingSince = Date.now();
+      showElapsed();
+      waitingClock = setInterval(showElapsed, 1000);
+    } else if (!waiting && waitingSince !== undefined) {
+      waitingSince = undefined;
+      clearInterval(waitingClock);
+    }
+  };
 
   /** Les écrans à montrer pour `stage` — appliqués tout de suite, ou sous le voile. */
   let shown: Stage | undefined;
@@ -158,19 +181,22 @@ export function attachShell(options: ShellOptions): Shell {
       show(stage);
     }
 
+    // La fenêtre d'acceptation se pose sur l'attente : le temps continue d'y courir.
+    followWaiting(stage.kind === "waiting" || stage.kind === "proposal");
     if (stage.kind === "menu") {
       e.joinCode.value = "";
       return;
     }
     if (stage.kind !== "waiting") return;
 
+    e.waitingTitle.textContent = describeWaitingTitle(stage.seeking, stage.code);
     e.waitingNote.textContent = describeWaiting(stage.seeking, stage.code, stage.friend);
     const showCode = stage.code !== undefined;
     e.waitingCode.hidden = !showCode;
     // Le presse-papiers n'existe pas hors contexte sécurisé : proposer le bouton
     // sans lui ferait cliquer dans le vide.
     e.copy.hidden = !showCode || navigator.clipboard === undefined;
-    e.copy.textContent = messages().game.waiting.copy;
+    e.copyTitle.textContent = messages().game.waiting.copy;
     if (stage.code !== undefined) e.waitingCode.textContent = stage.code;
   };
 

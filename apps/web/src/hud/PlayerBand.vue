@@ -20,11 +20,11 @@ const t = computed(() => messages.value.game.hud);
 
 <template>
   <section
-    class="hud-band hud-panel"
+    class="hud-band"
     :class="[`hud-band--${side}`, `hud-camp-${band.camp}`, { 'hud-band--to-move': band.toMove }]"
   >
     <div class="hud-band__who">
-      <span class="hud-band__name hud-caps"><span class="hud-pip" />{{ band.name }}</span>
+      <span class="hud-band__name"><span class="hud-pip" />{{ band.name }}</span>
       <span v-if="band.offline" class="hud-caps hud-caution">{{ t.offline }}</span>
       <span v-else-if="band.elo !== undefined" class="hud-dim">{{ band.elo }}</span>
     </div>

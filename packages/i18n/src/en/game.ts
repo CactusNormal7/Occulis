@@ -30,15 +30,24 @@ export const game = {
     unverified: (handle: string) => `${handle} · address not verified, the game stays closed`,
   },
   waiting: {
-    copy: "Copy",
+    copy: "Copy the code",
     copied: "Copied",
+    copyHint: "To paste wherever you like",
     cancel: "Cancel",
-    quick: "Looking for an opponent…",
-    join: "Joining the match…",
-    opening: "Opening the match…",
-    hosting: "Give this code to your opponent, then wait for them to arrive.",
-    challenge: (friend: string) => `Challenge sent to ${friend}. Waiting for their answer…`,
-    watch: (friend: string) => `Opening ${friend}'s match…`,
+    cancelHint: "Back to the menu",
+    elapsed: (time: string) => `Waiting for ${time}`,
+    title: {
+      quick: "Looking for an opponent",
+      join: "Joining the match",
+      opening: "Opening the match",
+      hosting: "Your code",
+      challenge: "Challenge sent",
+      watch: "Opening the match",
+    },
+    quick: "The first available opponent. The tab will flash when they arrive.",
+    hosting: "Give this code to your opponent: they enter it under “Join a match”, in the menu.",
+    challenge: (friend: string) => `${friend} hasn't answered yet.`,
+    watch: (friend: string) => `${friend}'s match.`,
     someone: "your friend",
   },
   roomFault: {
@@ -55,6 +64,7 @@ export const game = {
     leaveConfirm:
       "Leaving the match means resigning it: your opponent wins, and you both go to the end screen.",
     leaveAction: "Resign",
+    leaveCancel: "Keep playing",
     pending: "Move already sent: waiting for the server.",
   },
   actionError: {
@@ -168,6 +178,7 @@ export const game = {
       moves: "moves",
       map: "map",
       rules: "rules",
+      kind: "match",
       finished: "finished",
     },
     stats: {
@@ -187,6 +198,9 @@ export const game = {
       placeholder: "Placeholder feats: per-match feats are not computed yet.",
     },
     playAgain: "Play again",
+    review: "Watch the replay",
+    reviewHint: "Move by move, from both sides",
+    eloNow: (before: number, after: number) => `Elo: ${before}, now ${after}`,
     menu: "Back to menu",
     closed:
       "This end screen is closed: both players have left it. The match stays in your history.",

@@ -572,7 +572,7 @@ button:not([class*="occ-"]):disabled {
 /* Une entrée : un titre en grandes lettres, puis une ligne d'aide. Le bouton et le
    formulaire de code partagent ce gabarit. Préfixé de l'écran : la règle générique des
    boutons est plus spécifique qu'une classe seule. */
-#screen-menu .menu-entry {
+.screen--menu .menu-entry {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -610,7 +610,7 @@ button:not([class*="occ-"]):disabled {
 
 /* Le repère de sélection : un pixel de la teinte de sélection du plateau, devant
    l'entrée visée. Sur la partie rapide tant que rien d'autre n'est visé. */
-#screen-menu .menu-play .menu-entry::before {
+.screen--menu .menu-play .menu-entry::before {
   content: "";
   position: absolute;
   top: 32px;
@@ -623,15 +623,15 @@ button:not([class*="occ-"]):disabled {
   transition: opacity 150ms;
 }
 
-#screen-menu .menu-play .menu-entry--lead:not(:disabled)::before {
+.screen--menu .menu-play .menu-entry--lead:not(:disabled)::before {
   opacity: 1;
 }
 
-#screen-menu .menu-play:is(:hover, :focus-within) .menu-entry::before {
+.screen--menu .menu-play:is(:hover, :focus-within) .menu-entry::before {
   opacity: 0;
 }
 
-#screen-menu
+.screen--menu
   .menu-play
   .menu-entry:is(:hover, :focus-visible, :focus-within):not(:disabled)::before {
   opacity: 1;
@@ -651,17 +651,17 @@ button:not([class*="occ-"]):disabled {
   text-shadow: none;
 }
 
-#screen-menu .menu-entry:focus-visible {
+.screen--menu .menu-entry:focus-visible {
   outline: 1px dashed var(--ink-soft);
   outline-offset: 2px;
 }
 
 /* Une entrée fermée (adresse non vérifiée, chantier) reste lisible, mais éteinte. */
-#screen-menu .menu-entry:disabled {
+.screen--menu .menu-entry:disabled {
   cursor: default;
 }
 
-#screen-menu .menu-entry:disabled :is(.menu-entry__title, small),
+.screen--menu .menu-entry:disabled :is(.menu-entry__title, small),
 .menu-join:has(input:disabled) .menu-entry__title {
   color: var(--ink-dim);
 }
@@ -691,7 +691,7 @@ button:not([class*="occ-"]):disabled {
 
 /* Dans la grille, une entrée prend sa case entière : le ruban de chantier et son étiquette
    s'alignent sur le bord de la case, quelle que soit la longueur du titre. */
-#screen-menu .menu-entry--small {
+.screen--menu .menu-entry--small {
   width: 100%;
   padding: 4px 0;
 }
@@ -708,7 +708,7 @@ button:not([class*="occ-"]):disabled {
   top: -12px;
 }
 
-#screen-menu .menu-wip .occ-wip__tag {
+.screen--menu .menu-wip .occ-wip__tag {
   top: -10px;
   right: 0;
 }
@@ -795,26 +795,112 @@ button:not([class*="occ-"]):disabled {
   text-underline-offset: 3px;
 }
 
-/* Le code du salon est fait pour être lu à voix haute ou recopié : il occupe
-   l'écran d'attente à lui seul. */
-.code {
+/* ---- Attente ------------------------------------------------------------------ */
+
+/* L'attente reprend le menu (`.screen--menu`) : ce qui se passe en titre, le code s'il y
+   en a un, puis les deux gestes possibles en entrées ; le temps écoulé au pied. */
+.waiting-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-left: 24px;
+}
+
+.waiting-title {
   margin: 0;
+  color: var(--ink);
   font-size: 48px;
-  line-height: 1.25;
-  letter-spacing: 0.36em;
-  text-align: center;
+  font-weight: 400;
+  line-height: 56px;
+  text-shadow: 0 0 12px var(--occ-ink-glow);
+}
+
+/* Le code du salon est fait pour être lu à voix haute ou recopié : il tient l'écran. */
+.waiting-code {
+  margin: 0 0 0 -8px;
+  font-size: 128px;
+  line-height: 144px;
+  letter-spacing: 0.12em;
   text-shadow:
     0 0 16px var(--occ-ink-glow),
     0 0 40px var(--occ-ink-glow);
 }
 
+#waiting-note {
+  max-width: 480px;
+}
+
+#waiting-note:empty {
+  display: none;
+}
+
+.waiting-clock {
+  grid-area: links;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 0 24px;
+  color: var(--ink-soft);
+}
+
+/* « Partie trouvée » (`prepare/MatchFound.vue`) : un `<dialog>` modal qui prend la page
+   entière, dans la mise en page du menu. Le navigateur lui donne un cadre, une marge et
+   une taille de fenêtre : on les lui retire. */
+dialog.found {
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  border: none;
+  background: var(--occ-bg);
+  color: var(--ink);
+}
+
+dialog.found::backdrop {
+  background: var(--occ-bg);
+}
+
+.found__title {
+  margin: 0;
+  color: var(--occ-selection);
+  font-size: 96px;
+  font-weight: 400;
+  line-height: 104px;
+  text-shadow: 0 0 24px var(--occ-selection-glow);
+}
+
+.found__clock {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+  font-size: 24px;
+}
+
+/* Une case par seconde : elles s'éteignent une à une. */
+.found__cells {
+  display: flex;
+  gap: 4px;
+}
+
+.found__cells i {
+  width: 16px;
+  height: 16px;
+  background: var(--occ-ink-line);
+}
+
+.found__cells i.on {
+  background: var(--occ-selection);
+}
+
 /* L'œil d'attente : huit pixels en couronne, dont l'éclat fait le tour en continu. */
 .waiting-orbit {
   position: relative;
-  align-self: center;
+  display: block;
+  flex: none;
   width: 32px;
   height: 32px;
-  margin: 4px 0;
 }
 
 .waiting-orbit i {
@@ -869,16 +955,6 @@ button:not([class*="occ-"]):disabled {
     opacity: 0.12;
     box-shadow: none;
   }
-}
-
-/* Le code tient la place de l'œil quand il y en a un : l'attente se lit sur le code. */
-.waiting-orbit:has(~ .code:not([hidden])) {
-  display: none;
-}
-
-#waiting-copy {
-  align-self: center;
-  margin-top: -8px;
 }
 
 #menu-notice,
@@ -953,7 +1029,7 @@ button:not([class*="occ-"]):disabled {
     line-height: 40px;
   }
 
-  #screen-menu .menu-play .menu-entry::before {
+  .screen--menu .menu-play .menu-entry::before {
     top: 24px;
   }
 
@@ -999,7 +1075,21 @@ button:not([class*="occ-"]):disabled {
     line-height: 40px;
   }
 
-  #screen-menu .menu-play .menu-entry::before {
+  .waiting-code {
+    font-size: 64px;
+    line-height: 72px;
+  }
+
+  .found__title {
+    font-size: 48px;
+    line-height: 56px;
+  }
+
+  .found__cells i {
+    width: 8px;
+  }
+
+  .screen--menu .menu-play .menu-entry::before {
     top: 24px;
   }
 
