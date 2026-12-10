@@ -103,7 +103,8 @@ Quatre règles de la direction artistique (`docs/design.md` 8.1) gouvernent `sty
    voile d'une fenêtre modale est une trame un-sur-deux (`--pixel-dither`) plutôt qu'un
    flou. Seul le bouton principal est plein — d'os ;
 3. **la hiérarchie par l'alpha** — l'os à opacité décroissante, jamais gris ; les titres
-   luisent (`text-shadow` en `--occ-ink-glow`) ;
+   luisent (`text-shadow` en `--occ-ink-glow`), **jamais un bouton au survol** : le survol
+   éclaire son bord et son fond, un halo brouillerait des lettres de pixels ;
 4. **la couleur porte l'information de partie** — camps, sélection, coup légal, refus. Les
    états de compte restent dans l'os ; seule une suspension prend la teinte des refus, et un
    résultat de partie celle du camp vainqueur.

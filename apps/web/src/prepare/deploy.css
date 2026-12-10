@@ -166,8 +166,8 @@
 }
 
 /* Une entrée comme celles du menu : le titre en grandes lettres, l'aide dessous, et le
-   repère de sélection devant le titre, tant que le geste est attendu. Préfixée de l'écran :
-   la règle générique des boutons de la page lui donnerait sinon un cadre. */
+   repère de sélection devant le titre, tant que le geste est attendu. Ses remises à zéro
+   défont le dessin de touche de la règle générique des boutons de la page. */
 .deploy .deploy-lock__entry {
   display: flex;
   flex-direction: column;

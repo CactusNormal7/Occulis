@@ -138,8 +138,8 @@ body:has(#hud-root:not([hidden]) .hud) #corner-tools {
   shape-rendering: crispEdges;
 }
 
-/* `.hud` en tête : la règle des boutons de la page (`button:not([class*="occ-"])`,
-   `ui/ui.css`) est plus précise qu'une classe seule, et imposerait sinon ses marges. */
+/* Les boutons de l'ATH remplacent la touche générique de la page (`ui/ui.css`) ; `.hud` en
+   tête les garde à l'abri des règles d'écran de la page. */
 .hud .hud-button {
   box-sizing: border-box;
   min-height: 32px;
@@ -151,14 +151,24 @@ body:has(#hud-root:not([hidden]) .hud) #corner-tools {
   color: var(--occ-ink);
   font: inherit;
   cursor: pointer;
+  transition:
+    border-color 150ms,
+    background 150ms,
+    color 150ms,
+    transform 100ms;
 }
 
-.hud .hud-button:hover,
+.hud .hud-button:hover:not(:disabled),
 .hud .hud-button:focus-visible {
   border-color: var(--occ-ink);
   background: var(--occ-matter);
-  text-shadow: 0 0 8px var(--occ-ink-glow);
+  color: var(--occ-ink);
   outline: none;
+}
+
+.hud .hud-button:active:not(:disabled) {
+  box-shadow: none;
+  transform: translateY(1px);
 }
 
 .hud .hud-button--quiet {
@@ -460,10 +470,14 @@ body:has(#hud-root:not([hidden]) .hud) #corner-tools {
   gap: 8px;
 }
 
-/* Préfixés de la bulle : la règle générique des boutons de la page est plus spécifique
-   qu'une classe seule. */
+/* Les deux gestes de la bulle, à la place de la touche générique de la page. */
 .hud-leave .hud-leave__confirm,
 .hud-leave .hud-leave__cancel {
+  transition:
+    border-color 150ms,
+    background 150ms,
+    box-shadow 150ms,
+    transform 100ms;
   min-height: 40px;
   margin: 0;
   padding: 0 16px;
@@ -485,6 +499,19 @@ body:has(#hud-root:not([hidden]) .hud) #corner-tools {
   background: var(--occ-surface);
   box-shadow: none;
   color: var(--occ-ink);
+}
+
+.hud-leave .hud-leave__confirm:hover {
+  box-shadow: inset 0 0 0 2px var(--occ-surface);
+}
+
+.hud-leave .hud-leave__cancel:hover {
+  border-color: var(--occ-ink-soft);
+  background: var(--occ-matter);
+}
+
+.hud-leave :is(.hud-leave__confirm, .hud-leave__cancel):active {
+  transform: translateY(1px);
 }
 
 .hud-leave :is(.hud-leave__confirm, .hud-leave__cancel):focus-visible {

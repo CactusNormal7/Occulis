@@ -211,7 +211,7 @@ body::after {
 }
 
 /* L'engrenage : carré, sans biseau de touche — c'est un réglage, pas un geste. Il tourne
-   d'un huitième de tour quand ses réglages s'ouvrent. */
+   d'un huitième de tour quand ses réglages s'ouvrent, pas au simple survol. */
 #corner-tools #settings-toggle {
   justify-content: center;
   width: 40px;
@@ -221,10 +221,6 @@ body::after {
 
 #settings-toggle svg {
   transition: transform 320ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-#settings-toggle:hover svg {
-  transform: rotate(22.5deg);
 }
 
 #settings-toggle[aria-expanded="true"] svg {
@@ -434,8 +430,12 @@ body::after {
   margin: 0;
 }
 
-/* Un bouton est une touche : biseau sombre en pied, qui s'efface quand on l'enfonce. */
-button:not([class*="occ-"]) {
+/* Un bouton est une touche : biseau sombre en pied, qui s'efface quand on l'enfonce. Ces
+   règles sont sous `:where()`, de spécificité nulle : un bouton qui a son propre dessin
+   (entrée du menu, outil de l'ATH, bulle d'abandon) le garde, survol compris, sans avoir
+   à les défaire une à une. Au survol, le bord et le fond s'éclairent, sans halo sur le
+   texte : en lettres de pixels, un halo brouille le mot au lieu de le désigner. */
+:where(button:not([class*="occ-"])) {
   min-height: 40px;
   padding: 7px 14px;
   border: 1px solid var(--ink-soft);
@@ -449,22 +449,20 @@ button:not([class*="occ-"]) {
   transition:
     border-color 150ms,
     background 150ms,
-    text-shadow 150ms,
     transform 100ms;
 }
 
-button:not([class*="occ-"]):hover:not(:disabled) {
+:where(button:not([class*="occ-"])):where(:hover:not(:disabled)) {
   border-color: var(--ink);
   background: var(--occ-matter);
-  text-shadow: 0 0 8px var(--occ-ink-glow);
 }
 
-button:not([class*="occ-"]):active:not(:disabled) {
+:where(button:not([class*="occ-"])):where(:active:not(:disabled)) {
   box-shadow: none;
   transform: translateY(1px);
 }
 
-button:not([class*="occ-"]):disabled {
+:where(button:not([class*="occ-"])):where(:disabled) {
   color: var(--ink-faint);
   border-color: var(--ink-faint);
   background: transparent;
@@ -570,8 +568,8 @@ button:not([class*="occ-"]):disabled {
 }
 
 /* Une entrée : un titre en grandes lettres, puis une ligne d'aide. Le bouton et le
-   formulaire de code partagent ce gabarit. Préfixé de l'écran : la règle générique des
-   boutons est plus spécifique qu'une classe seule. */
+   formulaire de code partagent ce gabarit. Ses remises à zéro (bord, fond, biseau)
+   défont le dessin de touche de la règle générique des boutons. */
 .screen--menu .menu-entry {
   position: relative;
   display: flex;
@@ -627,7 +625,11 @@ button:not([class*="occ-"]):disabled {
   opacity: 1;
 }
 
-.screen--menu .menu-play:is(:hover, :focus-within) .menu-entry::before {
+/* La tête ne cède son repère qu'à une autre entrée visée : la souris entre deux entrées,
+   ou sur une entrée fermée, ne laisse pas la liste sans repère. */
+.screen--menu
+  .menu-play:where(:has(.menu-entry:is(:hover, :focus-visible, :focus-within):not(:disabled)))
+  .menu-entry--lead:not(:hover, :focus-visible, :focus-within)::before {
   opacity: 0;
 }
 
@@ -644,7 +646,7 @@ button:not([class*="occ-"]):disabled {
   text-shadow: 0 0 12px var(--occ-ink-glow);
 }
 
-.menu-play:is(:hover, :focus-within)
+.menu-play:has(.menu-entry:is(:hover, :focus-visible, :focus-within):not(:disabled))
   .menu-entry--lead:not(:hover, :focus-visible, :focus-within)
   .menu-entry__title {
   color: var(--ink-soft);
@@ -759,8 +761,7 @@ button:not([class*="occ-"]):disabled {
   text-align: center;
 }
 
-/* Les gestes discrets (attente, amis) : un cadre fin. Préfixés de leur élément pour
-   l'emporter sur la règle générique des boutons, plus spécifique qu'une classe seule. */
+/* Les gestes discrets (attente, amis) : un cadre fin, à la place de la touche générique. */
 :is(button, a).quiet {
   align-self: flex-start;
   min-height: 32px;

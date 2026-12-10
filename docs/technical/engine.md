@@ -810,6 +810,11 @@ avant que le menu paraisse, et se repeint au redimensionnement et au changement 
 haut, les grandes entrées passent à 32 px pour tenir sans défiler. Le titre « Jouer » n'est
 lu que par les lecteurs d'écran.
 
+Les boutons de la page ont un dessin générique de touche (`ui/ui.css`), posé sous
+`:where()` : de spécificité nulle, il cède à tout bouton qui a le sien (entrées du menu,
+outils de l'ATH, bulle d'abandon), survol compris. Le repère jaune reste sur l'entrée de
+tête tant qu'aucune autre n'est visée, même la souris entre deux entrées.
+
 L'attente (`#screen-waiting`) et l'état « partie trouvée » (`prepare/MatchFound.vue`)
 reprennent ce gabarit et son plateau (`backdropBoardElements()` de `app/page.ts` donne les
 canevas ; `MatchFound.vue` monte le sien et le démonte avec le disposeur que rend
