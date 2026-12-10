@@ -51,7 +51,7 @@ export const team = {
   presets: {
     title: "Teams",
     lead: "Prepare your teams in advance: the default one is loaded when a match starts.",
-    back: "← Back to the menu",
+    back: "Back to the menu",
     empty: "No team yet. Create one to skip the setup at the start of each match.",
     create: "New team",
     edit: "Edit",

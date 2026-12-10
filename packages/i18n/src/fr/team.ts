@@ -51,7 +51,7 @@ export const team: Messages["team"] = {
   presets: {
     title: "Équipes",
     lead: "Préparez vos équipes d'avance : celle par défaut se charge au début de chaque partie.",
-    back: "← Retour au menu",
+    back: "Retour au menu",
     empty: "Aucune équipe pour l'instant. Créez-en une pour ne pas tout refaire à chaque partie.",
     create: "Nouvelle équipe",
     edit: "Modifier",

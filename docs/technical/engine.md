@@ -290,7 +290,7 @@ l'ordre d'envoi, `friends/thread.ts`). La liste d'amis du profil (`provideSocial
 | `apps/web/src/prepare/deploy.css`                                                            | La mise en page du déploiement (bandeau, composition, plateau, Verrouiller, annonce), **tokens `--occ-*` seulement**                                                                                                    | non                                             |
 | `apps/web/src/prepare/clock.ts`                                                              | `useRemaining()`, le seul minuteur des écrans d'avant-partie                                                                                                                                                            | non                                             |
 | `apps/web/src/leave/LeaveMatch.vue`                                                          | La bulle « quitter la partie », montée dans `#leave-root`, accrochée sous « Abandonner » (styles dans `hud/hud.css`)                                                                                                    | non                                             |
-| `apps/web/src/end/EndScreen.vue`                                                             | La fin d'une partie regardée, montée dans `#end-root` : « Retour au menu » (`leave()`) ou « Voir le plateau » (`dismissEnd()`)                                                                                          | non                                             |
+| `apps/web/src/end/EndScreen.vue`                                                             | La fin d'une partie regardée, montée dans `#end-root` : un `<dialog>` au gabarit du menu sur le plateau final assombri (`end.css`) ; « Retour au menu » (`leave()`) ou « Voir le plateau » (`dismissEnd()`)             | non                                             |
 | `apps/web/src/end/model.ts`                                                                  | `endTexts()` : titre et raison du point de vue de l'ami regardé                                                                                                                                                         | non                                             |
 | `apps/web/src/debrief/DebriefScreen.vue`, `DebriefView.vue`                                  | L'écran de fin d'une partie jouée, monté dans `#debrief-root`, au gabarit du menu : résultat, Elo, entrées, statistiques, faits d'armes, fiche de la partie ; le replay dessous (`MatchReplay.vue` de `profile/parts/`) | non                                             |
 | `apps/web/src/debrief/MatchFeats.vue`, `debrief.css`                                         | Les faits d'armes de la partie, factices ; la mise en page de l'écran, **tokens `--occ-*` seulement**                                                                                                                   | non                                             |
@@ -738,7 +738,10 @@ sens en ligne, et la bascule de point de vue est désactivée dans ce mode.
 L'écran de compte est un **îlot Vue sur la charte** (`account/`), monté par
 `mountAccount()` dans `#account-root`, à l'intérieur de `#screen-auth` que `shell.ts` montre
 ou masque comme les autres écrans. C'est le premier écran du jeu à avoir migré sur
-`@occulis/ui` ; le menu, l'attente et la partie restent en DOM natif.
+`@occulis/ui` ; le menu, l'attente et la partie restent en DOM natif. Il est posé comme le
+menu (`.screen--menu.screen--auth`) : le `FormPanel` occupe la colonne de gauche sur toute
+la hauteur, sa marque en tête, et le plateau (`#auth-board`, `backdropBoardElements()`) en
+fond à droite.
 
 `net/auth.ts` appelle `/api/auth/*`. **Le jeton de session n'apparaît nulle part dans ce
 code** : il vit dans un cookie `HttpOnly`, que le navigateur joint seul et qu'aucun script de
@@ -1168,6 +1171,11 @@ transpose au camp tenu au déploiement (`presetTeam()`), selon les zones **de la
 que porte le message `deployment` (`MatchZones`) et non celles du registre. Les appels passent par
 `profile/api.ts` (`/api/me/presets`), les mêmes que lit le déploiement. Le serveur valide
 chaque équipe ; un preset que de nouvelles règles rendent caduc reste listé, grisé.
+
+La liste est posée comme le menu (`teams.css`) : le titre et les entrées « Nouvelle équipe »
+et « Retour au menu » à gauche, les équipes en lignes nues à droite. L'éditeur reprend la
+scène du déploiement (`prepare/deploy.css`, `TeamBuilder` en `layout="stage"`), sans le
+bandeau des joueurs, « Enregistrer » en grande entrée.
 
 ## `@occulis/board/paint` — le plateau en Canvas 2D
 

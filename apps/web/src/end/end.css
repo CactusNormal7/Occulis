@@ -1,0 +1,60 @@
+/*
+ * La fin d'une partie regardée (`EndScreen.vue`) : le gabarit du menu (`.screen--menu` de
+ * `ui/ui.css`) dans un `<dialog>` modal, sur le plateau final assombri plutôt que caché.
+ *
+ * Toutes les couleurs viennent des tokens de la charte (`--occ-*`).
+ */
+
+.end-camp--a {
+  --camp: var(--occ-camp-a);
+  --camp-glow: var(--occ-camp-a-glow);
+}
+
+.end-camp--b {
+  --camp: var(--occ-camp-b);
+  --camp-glow: var(--occ-camp-b-glow);
+}
+
+/* Un `<dialog>` a ses propres marges, bornes et cadre : on les défait pour la page. */
+dialog.end-screen {
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  border: none;
+  background: color-mix(in srgb, var(--occ-bg) 82%, transparent);
+  color: var(--occ-ink);
+}
+
+dialog.end-screen::backdrop {
+  background: transparent;
+}
+
+.end-screen p {
+  margin: 0;
+}
+
+.end-screen__head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-left: 24px;
+  color: var(--occ-ink-soft);
+}
+
+.end-screen__title {
+  margin: 0;
+  color: var(--camp, var(--occ-ink));
+  font-size: 72px;
+  font-weight: 400;
+  line-height: 80px;
+  text-shadow: 0 0 24px var(--camp-glow, var(--occ-ink-glow));
+}
+
+@media (max-width: 560px) {
+  .end-screen__title {
+    font-size: 40px;
+    line-height: 48px;
+  }
+}

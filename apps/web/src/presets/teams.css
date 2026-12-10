@@ -1,0 +1,167 @@
+/*
+ * Les équipes (`TeamsList.vue`, `PresetEditor.vue`). La liste reprend le gabarit du menu
+ * (`.screen--menu` de `ui/ui.css`) : le titre et les gestes en grandes entrées à gauche,
+ * les équipes en lignes nues à droite. L'éditeur reprend la scène du déploiement
+ * (`prepare/deploy.css`), sans le bandeau des joueurs.
+ *
+ * Toutes les couleurs viennent des tokens de la charte (`--occ-*`).
+ */
+
+/* L'îlot pleine page pose ses écrans dans une colonne de 1 240 px (`.occ-page`) : la liste
+   prend toute la largeur, comme le menu. */
+.occ-page:has(.teams) {
+  max-width: none;
+  padding: 0;
+}
+
+/* Deux classes : passe devant la disposition fixe du menu. */
+.screen--menu.teams {
+  position: relative;
+  inset: auto;
+  min-height: 100vh;
+  grid-template-areas:
+    "brand brand"
+    "main side";
+  grid-template-columns: minmax(0, 560px) minmax(320px, 640px);
+  grid-template-rows: auto 1fr;
+  justify-content: space-between;
+  overflow: visible;
+}
+
+.teams p {
+  margin: 0;
+}
+
+.teams-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-left: 24px;
+  color: var(--occ-ink-soft);
+}
+
+.teams-title {
+  margin: 0;
+  color: var(--occ-ink);
+  font-size: 96px;
+  font-weight: 400;
+  line-height: 104px;
+  text-shadow: 0 0 24px var(--occ-ink-glow);
+}
+
+.teams-side {
+  grid-area: side;
+  align-self: safe center;
+}
+
+.teams-empty {
+  color: var(--occ-ink-soft);
+}
+
+.teams-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.teams-list li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid var(--occ-ink-line);
+}
+
+/* Le nom de l'équipe ouvre l'éditeur : une ligne de texte, sans cadre de touche. */
+.teams .teams-list__open {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 12px 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+  color: var(--occ-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.teams-list__open strong {
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 32px;
+}
+
+.teams-list__open small {
+  color: var(--occ-ink-soft);
+  font-size: 16px;
+}
+
+.teams .teams-list__open:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.teams .teams-list__open:focus-visible {
+  outline: 1px dashed var(--occ-ink-soft);
+  outline-offset: 2px;
+}
+
+.teams-list li[data-invalid] .teams-list__open strong {
+  color: var(--occ-ink-dim);
+}
+
+.teams-list__default {
+  color: var(--occ-selection);
+}
+
+/* ---- L'éditeur : la scène du déploiement, sans bandeau -------------------------------- */
+
+.deploy.deploy--editor {
+  grid-template-areas:
+    "intro board"
+    "slots board"
+    "slots lock";
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.deploy--editor .deploy-lock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 960px) {
+  .screen--menu.teams {
+    grid-template-areas:
+      "brand"
+      "main"
+      "side";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    min-height: 0;
+  }
+
+  .teams-title {
+    font-size: 48px;
+    line-height: 56px;
+  }
+
+  .deploy.deploy--editor {
+    grid-template-areas:
+      "intro"
+      "board"
+      "lock"
+      "slots";
+    grid-template-rows: auto;
+  }
+}

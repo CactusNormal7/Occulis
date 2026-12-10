@@ -130,9 +130,11 @@
       </section>
 
       <!-- Compte : connexion, inscription, mot de passe oublié, réinitialisation. Un îlot
-           Vue sur la charte (`src/account/`), un formulaire et une URL par parcours. -->
-      <section id="screen-auth" class="screen" hidden>
-        <div id="account-root" class="panel"></div>
+           Vue sur la charte (`src/account/`), un formulaire et une URL par parcours, posé
+           comme le menu : la colonne à gauche, le plateau en fond à droite. -->
+      <section id="screen-auth" class="screen screen--menu screen--auth" hidden>
+        <canvas id="auth-board" class="menu-board" aria-hidden="true"></canvas>
+        <div id="account-root"></div>
       </section>
 
       <!-- Menu : toute la page. Les entrées de jeu à gauche, en grand ; le plateau de la

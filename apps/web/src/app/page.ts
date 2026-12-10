@@ -21,7 +21,7 @@ export function boardElement(): HTMLDivElement {
 
 /** Les canevas du plateau en fond : celui du menu, puis celui de l'attente. */
 export function backdropBoardElements(): readonly HTMLCanvasElement[] {
-  return [element<HTMLCanvasElement>("menu-board"), element<HTMLCanvasElement>("waiting-board")];
+  return ["menu-board", "waiting-board", "auth-board"].map((id) => element<HTMLCanvasElement>(id));
 }
 
 export function settingsElements(): SettingsElements {

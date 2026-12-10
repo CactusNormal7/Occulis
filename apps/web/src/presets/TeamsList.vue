@@ -1,18 +1,17 @@
 <script setup lang="ts">
-/** La liste des équipes préparées, ou l'éditeur de celle qu'on ouvre. */
+/**
+ * La liste des équipes préparées, ou l'éditeur de celle qu'on ouvre. La liste est posée
+ * comme le menu : le titre et les gestes en grandes entrées à gauche, les équipes en
+ * lignes nues à droite. La mise en page est dans `teams.css`.
+ */
 import { computed, ref } from "vue";
 import type { TeamPreset } from "@occulis/protocol";
 import {
-  Badge,
   Button,
-  Card,
-  ChoiceList,
-  ChoiceRow,
   Dialog,
   EmptyState,
   IconButton,
   Note,
-  PageHead,
   QuickBar,
   useMessages,
   useToast,
@@ -22,6 +21,7 @@ import * as api from "../profile/api.js";
 import { presets as presetsResource } from "../profile/resources.js";
 import type { PresetEditing } from "./editing.js";
 import PresetEditor from "./PresetEditor.vue";
+import "./teams.css";
 
 const emit = defineEmits<{ back: [] }>();
 
@@ -91,60 +91,82 @@ async function confirmDelete() {
     @saved="saved"
   />
 
-  <div v-else-if="list !== undefined" class="occ-stack occ-enter">
-    <PageHead :title="text.title" :count="list.presets.length">
-      <template #tools>
-        <Button variant="ghost" @click="emit('back')">{{ text.back }}</Button>
-        <Button
-          variant="primary"
-          icon="plus"
+  <section v-else-if="list !== undefined" class="screen--menu teams" aria-labelledby="teams-title">
+    <p class="menu-brand">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
+        <path d="M4 7.5l8 4.5 8-4.5M12 12v9" />
+      </svg>
+      <span>{{ messages.game.title }}</span>
+    </p>
+
+    <div class="menu-main">
+      <div class="teams-head">
+        <h1 id="teams-title" class="teams-title">{{ text.title }}</h1>
+        <p>{{ text.lead }}</p>
+      </div>
+      <div class="menu-play">
+        <button
+          type="button"
+          class="menu-entry"
+          :class="{ 'menu-entry--lead': list.presets.length === 0 }"
           :disabled="full"
-          :title="full ? limitText : undefined"
           @click="create"
         >
-          {{ text.create }}
-        </Button>
-      </template>
-    </PageHead>
-    <Note>{{ text.lead }} {{ limitText }}</Note>
-    <Card>
-      <EmptyState v-if="list.presets.length === 0">{{ text.empty }}</EmptyState>
-      <ChoiceList v-else :label="text.title">
-        <ChoiceRow
+          <span class="menu-entry__title">{{ text.create }}</span>
+          <small>{{ limitText }}</small>
+        </button>
+        <button
+          type="button"
+          class="menu-entry"
+          :class="{ 'menu-entry--lead': list.presets.length > 0 }"
+          @click="emit('back')"
+        >
+          <span class="menu-entry__title">{{ text.back }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="teams-side">
+      <p v-if="list.presets.length === 0" class="teams-empty">{{ text.empty }}</p>
+      <ul v-else class="teams-list" :aria-label="text.title">
+        <li
           v-for="preset in list.presets"
           :key="preset.id"
-          :muted="!preset.valid"
-          @select="open(preset)"
+          :data-invalid="!preset.valid || undefined"
         >
-          <strong>{{ preset.name }}</strong>
-          <small>
-            {{ text.map(preset.scenario) }}
-            <template v-if="!preset.valid"> · {{ text.invalid }} — {{ text.invalidHint }}</template>
-          </small>
-          <template #end>
-            <QuickBar>
-              <Badge v-if="preset.isDefault" tone="strong">{{ text.default }}</Badge>
-              <Button v-else size="sm" :disabled="!preset.valid" @click="makeDefault(preset)">
-                {{ text.makeDefault }}
-              </Button>
-              <IconButton
-                icon="copy"
-                :label="text.duplicate"
-                :disabled-reason="full ? limitText : undefined"
-                @click="duplicate(preset)"
-              />
-              <IconButton
-                icon="trash"
-                :label="text.delete"
-                danger
-                tip-align="end"
-                @click="deleting = preset"
-              />
-            </QuickBar>
-          </template>
-        </ChoiceRow>
-      </ChoiceList>
-    </Card>
+          <button type="button" class="teams-list__open" @click="open(preset)">
+            <strong>{{ preset.name }}</strong>
+            <small>
+              {{ text.map(preset.scenario) }}
+              <template v-if="!preset.valid">
+                · {{ text.invalid }} — {{ text.invalidHint }}</template
+              >
+            </small>
+          </button>
+          <QuickBar>
+            <span v-if="preset.isDefault" class="teams-list__default">{{ text.default }}</span>
+            <Button v-else size="sm" :disabled="!preset.valid" @click="makeDefault(preset)">
+              {{ text.makeDefault }}
+            </Button>
+            <IconButton
+              icon="copy"
+              :label="text.duplicate"
+              :disabled-reason="full ? limitText : undefined"
+              @click="duplicate(preset)"
+            />
+            <IconButton
+              icon="trash"
+              :label="text.delete"
+              danger
+              tip-align="end"
+              @click="deleting = preset"
+            />
+          </QuickBar>
+        </li>
+      </ul>
+    </div>
+
     <Dialog
       v-if="deleting !== undefined"
       open
@@ -156,5 +178,5 @@ async function confirmDelete() {
     >
       <Note>{{ text.deleteNote }}</Note>
     </Dialog>
-  </div>
+  </section>
 </template>

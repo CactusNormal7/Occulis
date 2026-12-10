@@ -972,14 +972,52 @@ dialog.found::backdrop {
 
 /* ---- Écran de compte ---------------------------------------------------------- */
 
-/* L'îlot de compte porte sa propre mise en page (`FormPanel`) : le panneau ne fait que
-   l'encadrer. Un peu plus large que les autres écrans, pour ses trois champs. */
-#screen-auth {
-  max-width: 460px;
+/* Le compte reprend le menu (`.screen--menu`) : l'îlot (`FormPanel`) occupe la colonne de
+   gauche sur toute la hauteur, sa marque en tête à la place de celle du menu, le
+   formulaire au milieu ; le plateau en fond à droite. */
+.screen--auth #account-root {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  display: flex;
+  flex-direction: column;
 }
 
-#screen-auth .panel {
-  padding: 32px;
+.screen--auth #account-root > .occ-root {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.screen--auth .occ-form-panel {
+  flex: 1;
+  max-width: 440px;
+  margin: 0;
+  padding-left: 24px;
+}
+
+/* La marque à la hauteur et à la taille de celle du menu. */
+.screen--auth .occ-wordmark {
+  min-height: 40px;
+  margin-left: -24px;
+  color: var(--ink);
+  font-size: 24px;
+}
+
+.screen--auth .occ-form-panel__head {
+  margin-top: auto;
+}
+
+.screen--auth .occ-form-panel__title {
+  font-size: 48px;
+  letter-spacing: normal;
+  line-height: 56px;
+  text-shadow: 0 0 12px var(--occ-ink-glow);
+}
+
+.screen--auth .occ-form-panel__footer {
+  margin-bottom: auto;
+  justify-content: flex-start;
+  flex-direction: column;
 }
 
 /* Le pied du menu : les gestes de compte, en simples liens. */
@@ -1088,6 +1126,11 @@ dialog.found::backdrop {
 
   .found__cells i {
     width: 8px;
+  }
+
+  .screen--auth .occ-form-panel__title {
+    font-size: 32px;
+    line-height: 40px;
   }
 
   .screen--menu .menu-play .menu-entry::before {

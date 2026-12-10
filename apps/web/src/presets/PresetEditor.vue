@@ -1,9 +1,16 @@
 <script setup lang="ts">
-/** L'éditeur d'une équipe préparée : son nom, et sa composition dans la zone du camp A. */
+/**
+ * L'éditeur d'une équipe préparée : son nom, et sa composition dans la zone du camp A.
+ * Posé comme le déploiement (`prepare/deploy.css`), dont il reprend la scène : le titre et
+ * le nom en haut à gauche, les emplacements dessous, le plateau en grand à droite,
+ * « Enregistrer » en grande entrée en bas à droite.
+ */
 import { computed, ref } from "vue";
 import { rulesetFor, scenarioFor } from "@occulis/core";
 import type { TeamPresetList } from "@occulis/protocol";
-import { Button, EmptyState, FormMessage, PageHead, TextField, useMessages } from "@occulis/ui";
+import { EmptyState, FormMessage, TextField, useMessages } from "@occulis/ui";
+import "../prepare/deploy.css";
+import "./teams.css";
 import { boardForScenario } from "../game/scenario.js";
 import * as api from "../profile/api.js";
 import {
@@ -63,24 +70,20 @@ async function save() {
 
 <template>
   <EmptyState v-if="deployment === undefined" error>{{ text.errors["PRESET_TEAM"] }}</EmptyState>
-  <div v-else class="occ-stack occ-enter">
-    <PageHead :title="editing.id === undefined ? text.create : text.edit">
-      <template #tools>
-        <Button variant="ghost" @click="emit('cancel')">{{ text.cancel }}</Button>
-        <Button variant="primary" :disabled="busy" @click="save">
-          {{ busy ? text.saving : text.save }}
-        </Button>
-      </template>
-    </PageHead>
-    <TextField
-      v-model="name"
-      :label="text.name"
-      :placeholder="text.namePlaceholder"
-      :maxlength="MAX_NAME_LENGTH"
-    />
-    <FormMessage v-if="error !== undefined" tone="error">{{ error }}</FormMessage>
+  <div v-else class="deploy deploy--editor">
+    <div class="deploy-intro">
+      <h1 class="deploy-intro__title">{{ editing.id === undefined ? text.create : text.edit }}</h1>
+      <TextField
+        v-model="name"
+        :label="text.name"
+        :placeholder="text.namePlaceholder"
+        :maxlength="MAX_NAME_LENGTH"
+      />
+      <FormMessage v-if="error !== undefined" tone="error">{{ error }}</FormMessage>
+    </div>
     <TeamBuilder
       v-model="draft"
+      layout="stage"
       :ruleset="ruleset"
       :board="board"
       side="A"
@@ -88,5 +91,13 @@ async function save() {
       :opponent-zone="deployment.zones.B"
       :default-team="deployment.defaultTeams.A"
     />
+    <div class="deploy-lock">
+      <button type="button" class="deploy-lock__entry" :disabled="busy" @click="save">
+        <span class="deploy-lock__title">{{ busy ? text.saving : text.save }}</span>
+      </button>
+      <button type="button" class="menu-link teams-cancel" @click="emit('cancel')">
+        {{ text.cancel }}
+      </button>
+    </div>
   </div>
 </template>
