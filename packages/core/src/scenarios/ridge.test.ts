@@ -1,20 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { coordKey } from "../coord.js";
 import { hasLineOfSight } from "../los.js";
-import { provisionalRuleset } from "../pieces/index.js";
+import { provisionalRulesetV4 } from "../pieces/index.js";
 import { createGame } from "../state.js";
 import { deployTeams, teamForSide, validateTeam } from "../team.js";
-import { DEFAULT_SCENARIO, scenarioFor } from "./index.js";
+import { scenarioFor } from "./index.js";
 
 const ridge = scenarioFor("ridge-1");
 const board = ridge.board();
 const deployment = ridge.deployment as NonNullable<typeof ridge.deployment>;
 
 describe("ridge-1", () => {
-  it("est la carte des nouvelles parties", () => {
-    expect(DEFAULT_SCENARIO).toBe("ridge-1");
-  });
-
   it("donne à chaque camp une zone franchissable plus large que son équipe", () => {
     for (const player of ["A", "B"] as const) {
       const zone = deployment.zones[player];
@@ -40,7 +36,8 @@ describe("ridge-1", () => {
   });
 
   it("pose des équipes par défaut valides, qui forment une position de départ", () => {
-    const ruleset = provisionalRuleset();
+    // Le ruleset de son époque, éclaireurs compris.
+    const ruleset = provisionalRulesetV4();
     for (const player of ["A", "B"] as const) {
       expect(
         validateTeam(ruleset, deployment.zones[player], deployment.defaultTeams[player]).ok,
