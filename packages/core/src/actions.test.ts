@@ -49,6 +49,27 @@ describe("legalActions", () => {
     const finished = unwrap(applyAction(duel(), { kind: "resign" }));
     expect(legalActions(finished)).toEqual([]);
   });
+
+  it("marque les montées dans les coups légaux transmis au client", () => {
+    const state = createGame(Board.fromAscii(["01", "00", "00", "00", "00", "00"]), ruleset, [
+      placePiece("a-scout", "scout", "A", 0, 0),
+      placePiece("a-cmd", "commander", "A", 0, 5),
+      placePiece("b-cmd", "commander", "B", 1, 5),
+    ]);
+    const climb = legalActions(state).find(
+      (action) =>
+        action.kind === "move" &&
+        action.pieceId === "a-scout" &&
+        action.to.x === 1 &&
+        action.to.y === 0,
+    );
+    expect(climb).toEqual({
+      kind: "move",
+      pieceId: "a-scout",
+      to: { x: 1, y: 0 },
+      step: "climb",
+    });
+  });
 });
 
 describe("les pièces se barrent la route", () => {

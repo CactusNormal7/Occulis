@@ -32,6 +32,19 @@ function pieceOf(state: GameState, id: string): Piece {
 }
 
 describe("selectionFor", () => {
+  it("sépare les montées des autres destinations", () => {
+    const piece = pieceOf(game(), "a-scout");
+    const selection = selectionFor(
+      [
+        { kind: "move", pieceId: "a-scout", to: { x: 1, y: 0 }, step: "climb" },
+        { kind: "move", pieceId: "a-scout", to: { x: 0, y: 1 } },
+      ],
+      piece,
+    );
+    expect(selection.climbs.has(coordKey({ x: 1, y: 0 }))).toBe(true);
+    expect(selection.climbs.has(coordKey({ x: 0, y: 1 }))).toBe(false);
+  });
+
   it("ne propose que des coups que core accepte", () => {
     // La garantie centrale : la sélection filtre `legalActions`, elle ne redéduit
     // rien. Tout ce qu'elle affiche doit donc être applicable.
