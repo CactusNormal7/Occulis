@@ -35,7 +35,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 # Deux déclenchements de la même action sur la même cible ne doivent pas se chevaucher
 # (ex: deux migrations concurrentes) ; des actions ou cibles différentes, si. `deploy` et
@@ -48,6 +48,9 @@ jobs:
   infra:
     name: ${{ inputs.action }}
     runs-on: ubuntu-latest
+    # Seules les actions qui committent et poussent le manifeste ont besoin d'écrire.
+    permissions:
+      contents: ${{ (inputs.action == 'create-branch-env' || inputs.action == 'delete-branch-env') && 'write' || 'read' }}
     # L'environnement GitHub visé, comme le job de déploiement de ci.yml : ses règles de
     # protection (approbation de la production) valent aussi pour une action manuelle.
     # Sans `env` (statut, liste, création d'environnement), aucun.

@@ -130,11 +130,22 @@ seule (`permissions: contents: read`). Trois étapes, **dans cet ordre** :
 
 Secrets attendus : `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`.
 
+Les actions tierces (`checkout`, `pnpm/action-setup`, `setup-node`) sont référencées par
+**empreinte de commit** (commentaire `# v4` pour la version lisible), pas par un tag mobile.
+
 ### Concurrence
 
 Les vérifications redondantes d'une pull request sont annulées ; **un déploiement en cours
 ne l'est pas** — d'où `cancel-in-progress` restreint à `pull_request`. Le job `deploy` porte
 en plus le groupe `deploy-<env>`, partagé avec `deploy` et `migrate` d'`infra.yml`.
+
+## `.github/workflows/infra.yml` — infra manuelle
+
+Déclenché à la main (`workflow_dispatch`) : reprend les actions de `tooling/infra` via
+`tooling/infra/src/ci.ts`. Le `GITHUB_TOKEN` est en **lecture** par défaut ; seules
+`create-branch-env` et `delete-branch-env` passent le job en `contents: write`, parce qu'elles
+committent et poussent le manifeste. Les autres actions n'ont besoin que de lire le dépôt et
+d'appeler wrangler avec `CLOUDFLARE_API_TOKEN`.
 
 ---
 
