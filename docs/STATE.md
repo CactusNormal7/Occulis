@@ -37,7 +37,7 @@ Plafond ~60 lignes. Les entrées plus anciennes partent dans [history/](history/
 ## Multijoueur (`apps/server`)
 
 - Fonctionnel de bout en bout : file rapide (acceptation en 15 s), salons privés par code, déploiement de l'équipe (90 s), sièges, arbitrage de tour, vues par joueur, log en D1, clôture.
-- Comptes Better Auth (PBKDF2 conservé), vérification d'adresse, réinitialisation, HIBP, Google, profil, back-office (`/admin/`, usurpation d'une heure), Elo (file rapide seule, aucun classement), amis, messages privés, défi direct, spectateur.
+- Comptes Better Auth (PBKDF2 conservé), vérification d'adresse, réinitialisation, HIBP, Google, profil, back-office (`/admin/`, usurpation d'une heure), Elo (file rapide seule, aucun classement), amis, messages privés (réactions, partage d'un replay, d'une partie en cours ou d'un joueur, fenêtre de discussion flottante sur le jeu et le profil), défi direct, spectateur.
 - **Avant une mise en ligne publique** : provisionner `AUTH_SECRET` et `RESEND_API_KEY` par environnement ([setup.md](setup.md) §7) et faire vérifier le domaine d'envoi chez Resend.
 - Pièges vérifiés par tests : échéances Better Auth en texte ISO 8601 ; sa limitation de débit valide `CF-Connecting-IP` ; la bordure Cloudflare plafonne PBKDF2 à 100 000 itérations (workerd local non) — PBKDF2 impose le plan Workers Paid. Une suite verte dans workerd ne dit rien des limites de la bordure.
 

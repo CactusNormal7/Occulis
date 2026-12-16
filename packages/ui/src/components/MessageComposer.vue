@@ -1,6 +1,9 @@
 <script setup lang="ts">
-/** Le champ d'écriture d'un fil : Entrée envoie, Maj+Entrée passe à la ligne. */
-import { computed, ref } from "vue";
+/**
+ * Le champ d'écriture d'un fil : Entrée envoie, Maj+Entrée passe à la ligne. L'emplacement
+ * `start` porte, à gauche du champ, un geste d'à-côté (partager).
+ */
+import { computed, ref, useSlots } from "vue";
 import { useMessages } from "../composables/locale.js";
 
 const props = defineProps<{
@@ -16,6 +19,7 @@ const props = defineProps<{
   sendLabel?: string | undefined;
 }>();
 
+const slots = useSlots();
 const messages = useMessages();
 const shownPlaceholder = computed(() => props.placeholder ?? messages.value.ui.messagePlaceholder);
 const value = ref("");
@@ -40,7 +44,11 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <form class="occ-composer" @submit.prevent="send">
+  <form
+    :class="['occ-composer', { 'occ-composer--with-start': slots.start !== undefined }]"
+    @submit.prevent="send"
+  >
+    <slot name="start" />
     <textarea
       v-model="value"
       class="occ-input"

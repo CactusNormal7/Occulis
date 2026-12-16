@@ -50,7 +50,14 @@ describe("état social", () => {
 
   it("compte les messages reçus d'un ami, pas ceux qu'on envoie", () => {
     const state = withOverview(EMPTY_SOCIAL, overview([friend("bob")]));
-    const message = { id: "m", body: "salut", createdAt: 1, readAt: null };
+    const message = {
+      id: "m",
+      body: "salut",
+      createdAt: 1,
+      readAt: null,
+      share: null,
+      reactions: [],
+    };
     const received = receive(state, {
       kind: "message",
       message: { ...message, sender: "bob", recipient: "me" },

@@ -22,7 +22,9 @@ import {
   Icon,
   IconButton,
   InlineEdit,
+  ChatDock,
   MessageComposer,
+  MessageShare,
   MessageThread,
   MoveList,
   NavList,
@@ -365,6 +367,60 @@ describe("préparation d'une partie", () => {
     expect(await html(MessageComposer, { onSend: async () => true, maxlength: 500 })).toContain(
       'maxlength="500"',
     );
+  });
+
+  it("montre les réactions d'un message, la sienne marquée, et sa palette à la demande", async () => {
+    const thread = await html(
+      MessageThread,
+      {
+        messages: [
+          {
+            id: "1",
+            body: "",
+            mine: false,
+            reactions: [
+              { key: "like", symbol: "+", label: "J'aime", count: 2, mine: true },
+              { key: "sad", symbol: "-", label: "Triste", count: 1, mine: false },
+            ],
+          },
+        ],
+        reactionChoices: [{ key: "like", symbol: "+", label: "J'aime" }],
+        reactLabel: "Réagir",
+        onReact: () => undefined,
+      },
+      { attachment: node(MessageShare, { title: "Replay", detail: "contre Boris" }) },
+    );
+    expect(thread.match(/class="occ-reaction/g)).toHaveLength(2);
+    expect(thread).toContain('aria-pressed="true"');
+    expect(thread).toContain('aria-label="Réagir"');
+    expect(thread).toContain("occ-share");
+    // Un message sans texte n'ouvre pas de paragraphe vide.
+    expect(thread).not.toContain("<p></p>");
+
+    const readOnly = await html(MessageThread, {
+      messages: [{ id: "1", body: "salut", mine: true }],
+    });
+    expect(readOnly).not.toContain("occ-thread__reactions");
+  });
+
+  it("replie la fenêtre de discussion en un bouton, et la déplie en panneau", async () => {
+    const props = { title: "Anne", launcherLabel: "Messages (2)", closeLabel: "Fermer" };
+    const closed = await html(ChatDock, {
+      ...props,
+      open: false,
+      attention: true,
+      onToggle: () => undefined,
+    });
+    expect(closed).toContain("occ-dock__launcher--attention");
+    expect(closed).toContain("Messages (2)");
+    const open = await html(
+      ChatDock,
+      { ...props, open: true, onToggle: () => undefined },
+      { default: text("corps") },
+    );
+    expect(open).toContain("occ-dock__panel");
+    expect(open).toContain("corps");
+    expect(open).toContain('aria-label="Fermer"');
   });
 
   it("annonce un chargement sans texte visible, encadré à la demande", async () => {

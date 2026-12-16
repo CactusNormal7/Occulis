@@ -292,6 +292,103 @@ describe("amis : messages", () => {
     inbox.socket.close();
   });
 
+  it("pose, change et retire une réaction, poussée aux deux amis", async () => {
+    const anne = await someone("anne");
+    const boris = await someone("boris");
+    const stranger = await someone("chloe");
+    await befriend(anne, boris);
+    const sent = await json<ChatMessage>(
+      await call("POST", `/api/friends/${boris.id}/messages`, anne.cookie, { body: "gg" }),
+    );
+    const inbox = await social(anne.cookie, "profile");
+    const path = (friend: string) => `/api/friends/${friend}/messages/${sent.id}/reaction`;
+
+    const liked = await json<ChatMessage>(
+      await call("PUT", path(anne.id), boris.cookie, { reaction: "like" }),
+    );
+    expect(liked.reactions).toEqual([{ player: boris.id, reaction: "like" }]);
+    const pushed = await inbox.awaiting("reaction");
+    expect(pushed).toMatchObject({ messageId: sent.id, sender: anne.id, recipient: boris.id });
+
+    // Une seule réaction par joueur : la seconde remplace la première.
+    await call("PUT", path(anne.id), boris.cookie, { reaction: "fire" });
+    await call("PUT", path(boris.id), anne.cookie, { reaction: "laugh" });
+    const page = await json<ChatPage>(await get(`/api/friends/${anne.id}/messages`, boris.cookie));
+    expect(page.messages[0]?.reactions).toEqual([
+      { player: boris.id, reaction: "fire" },
+      { player: anne.id, reaction: "laugh" },
+    ]);
+
+    const removed = await json<ChatMessage>(await call("DELETE", path(anne.id), boris.cookie));
+    expect(removed.reactions).toEqual([{ player: anne.id, reaction: "laugh" }]);
+
+    expect((await call("PUT", path(anne.id), boris.cookie, { reaction: "💩" })).status).toBe(400);
+    // Hors du fil : ni un inconnu, ni un ami sur le message d'un autre fil.
+    expect((await call("PUT", path(anne.id), stranger.cookie, { reaction: "like" })).status).toBe(
+      403,
+    );
+    await befriend(anne, stranger);
+    expect((await call("PUT", path(anne.id), stranger.cookie, { reaction: "like" })).status).toBe(
+      404,
+    );
+    inbox.socket.close();
+  });
+
+  it("partage ses propres parties et la fiche d'un joueur, relues à chaque lecture", async () => {
+    const anne = await someone("anne");
+    const boris = await someone("boris");
+    const chloe = await someone("chloe");
+    await befriend(anne, boris);
+    const send = (share: unknown, body?: string) =>
+      call("POST", `/api/friends/${boris.id}/messages`, anne.cookie, { body, share });
+
+    const live = await startTestMatch(anne.id, chloe.id);
+    const shared = await json<ChatMessage>(await send({ kind: "live", matchId: live.matchId }));
+    expect(shared.body).toBe("");
+    expect(shared.share).toMatchObject({
+      kind: "live",
+      owner: anne.id,
+      side: "A",
+      opponent: chloe.handle,
+      finished: false,
+      spectators: true,
+    });
+    // Une partie en cours ne se partage pas comme replay, ni celle d'un autre.
+    expect((await send({ kind: "replay", matchId: live.matchId })).status).toBe(404);
+    const theirs = await startTestMatch(boris.id, chloe.id);
+    expect((await send({ kind: "live", matchId: theirs.matchId })).status).toBe(404);
+    expect((await send({ kind: "live" }, "regarde")).status).toBe(400);
+
+    await env.DB.prepare("UPDATE matches SET finished_at = ?, outcome = ? WHERE id = ?")
+      .bind(
+        Date.now(),
+        JSON.stringify({ kind: "victory", winner: "A", reason: "resignation" }),
+        live.matchId,
+      )
+      .run();
+    const replay = await json<ChatMessage>(
+      await send({ kind: "replay", matchId: live.matchId }, "gg"),
+    );
+    expect(replay).toMatchObject({ body: "gg", share: { kind: "replay", result: "won" } });
+
+    expect((await send({ kind: "player", playerId: boris.id })).status).toBe(400);
+    const player = await json<ChatMessage>(await send({ kind: "player", playerId: chloe.id }));
+    expect(player.share).toEqual({ kind: "player", playerId: chloe.id, handle: chloe.handle });
+
+    // Relue, la partie partagée en direct se sait finie.
+    const page = await json<ChatPage>(await get(`/api/friends/${anne.id}/messages`, boris.cookie));
+    expect(page.messages.map((message) => message.share?.kind)).toEqual([
+      "live",
+      "replay",
+      "player",
+    ]);
+    expect(page.messages[0]?.share).toMatchObject({ finished: true });
+
+    // Un joueur qui a bloqué l'expéditeur ne se partage pas : même refus qu'un inconnu.
+    await call("POST", "/api/blocks", chloe.cookie, { playerId: anne.id });
+    expect((await send({ kind: "player", playerId: chloe.id })).status).toBe(404);
+  });
+
   it("limite le débit d'envoi", async () => {
     const anne = await someone("anne");
     const boris = await someone("boris");

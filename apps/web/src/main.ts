@@ -70,6 +70,7 @@ function main(): void {
     deploying: () => matches.deploying,
     teams: teamsScreen,
     debrief: debriefScreen,
+    dock: () => friends.dock(),
   });
 
   // ── Écran de fin ──────────────────────────────────────────────────────────────────
@@ -122,6 +123,10 @@ function main(): void {
     playable: (): boolean => account.playable,
     matched: sitAfterChallenge,
     watch: (friend, matchId, side) => matches.watch(friend, matchId, side),
+    readOnly: (): boolean => account.current.signedIn && account.current.impersonating === true,
+    dockHidden: (): boolean =>
+      matches.match !== undefined || teamsOpen || matches.deploying !== undefined,
+    changed: (): void => islands.render(),
   });
   const account = new Account(identityRequest, {
     stage: () => navigation.stage,

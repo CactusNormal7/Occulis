@@ -5,14 +5,19 @@ import { messages } from "../locale/current.js";
 import { type SocialChannel, openSocial } from "../net/social-channel.js";
 import { friendsOverview } from "../profile/resources.js";
 import * as friendsApi from "../social/api.js";
+import type { ChatContext } from "../social/chat-context.js";
 import {
   EMPTY_SOCIAL,
   type SocialState,
   challenged,
+  readAll,
   receive,
+  relationTo,
+  unreadTotal,
   withOverview,
 } from "../social/model.js";
 import type { FlowEvent, Stage } from "../ui/flow.js";
+import type { ChatDockIsland } from "./islands.js";
 import {
   type FriendsPanel,
   type FriendsPanelElements,
@@ -31,11 +36,17 @@ export interface FriendsEffects {
   /** Un défi accepté, d'un côté ou de l'autre : la partie est prête. */
   readonly matched: (matchId: string, seat: string) => void;
   readonly watch: (friend: string, matchId: string, side: PlayerId) => void;
+  /** Session d'emprunt : la fenêtre de discussion se lit sans s'écrire. */
+  readonly readOnly: () => boolean;
+  /** Une partie occupe l'écran : la fenêtre de discussion se retire. */
+  readonly dockHidden: () => boolean;
+  /** L'état social a changé : les îlots (dont la fenêtre de discussion) se redessinent. */
+  readonly changed: () => void;
 }
 
 /**
- * Les amis du menu : le panneau, le canal social qui le tient à jour, et le défi lancé
- * dont on attend la réponse.
+ * Les amis du menu : le panneau, le canal social qui le tient à jour, le défi lancé dont on
+ * attend la réponse, et ce que la fenêtre de discussion flottante lit (`dock()`).
  */
 export class Friends {
   private channel: SocialChannel | undefined;
@@ -43,6 +54,9 @@ export class Friends {
   /** L'ami défié, tant que sa réponse est attendue. */
   private challengedFriend: string | undefined;
   private readonly panel: FriendsPanel;
+  /** Les conversations ouvertes, abonnées aux poussées du canal. */
+  private readonly listeners = new Set<(message: SocialServerMessage) => void>();
+  private readonly chatContext: ChatContext;
 
   constructor(
     elements: FriendsPanelElements,
@@ -55,6 +69,47 @@ export class Friends {
       onAccept: (challenge) => void this.accept(challenge),
       onDecline: (challenge) => void friendsApi.declineChallenge(challenge.from.id),
     });
+    this.chatContext = this.createChatContext();
+  }
+
+  /** La fenêtre de discussion, tant que le canal social est ouvert et la liste lue. */
+  dock(): ChatDockIsland | undefined {
+    const overview = this.state.overview;
+    if (this.channel === undefined || overview === undefined) return undefined;
+    return {
+      friends: overview.friends,
+      unread: unreadTotal(this.state),
+      context: this.chatContext,
+      hidden: this.effects.dockHidden(),
+    };
+  }
+
+  private createChatContext(): ChatContext {
+    const effects = this.effects;
+    return {
+      get readOnly() {
+        return effects.readOnly();
+      },
+      listen: (listener) => {
+        this.listeners.add(listener);
+        return () => this.listeners.delete(listener);
+      },
+      markRead: (friendId) => {
+        void friendsApi.markRead(friendId);
+        this.state = readAll(this.state, friendId);
+        // Appelé pendant le montage de la conversation, dans l'îlot même : le redessiner
+        // aussitôt relancerait le rendu de Vue au milieu du sien.
+        queueMicrotask(() => this.render());
+      },
+      relation: (playerId) => relationTo(this.state, playerId),
+      friends: () => this.state.overview?.friends ?? [],
+      requestFriend: async (playerId) => {
+        const outcome = await friendsApi.requestFriend(playerId);
+        void this.reload();
+        return outcome.ok ? undefined : outcome.message;
+      },
+      watch: (handle, matchId, side) => effects.watch(handle, matchId, side),
+    };
   }
 
   /** Le canal social suit l'identité : ouvert à un compte vérifié, refermé sinon. */
@@ -113,6 +168,7 @@ export class Friends {
 
   private render(): void {
     this.panel.render(this.state, this.effects.playable());
+    this.effects.changed();
   }
 
   private async challenge(friend: Friend): Promise<void> {
@@ -147,6 +203,7 @@ export class Friends {
     this.state = update.state;
     this.render();
     if (update.stale) void this.reload();
+    for (const listener of this.listeners) listener(message);
   }
 
   /** Le défi est tombé : si on l'attendait encore, retour au menu. */

@@ -33,7 +33,7 @@ export type SeatDenial =
  * explicitement plutôt que le laisser diverger en silence (docs/architecture.md
  * section 1).
  */
-export const PROTOCOL_VERSION = 10;
+export const PROTOCOL_VERSION = 11;
 
 /**
  * Le battement de cœur d'une page de partie. Un mobile qui perd le réseau sans fermer sa
@@ -281,4 +281,4 @@ export type QueueServerMessage =
 export * from "./parse.js";
 export type * from "./admin.js";
 export type * from "./me.js";
-export type * from "./social.js";
+export * from "./social.js";
