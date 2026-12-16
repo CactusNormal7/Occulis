@@ -27,10 +27,13 @@ Toute tâche se termine par la **check-list de livraison**
   - `pr` (nombre), `title`, `url`, `author` (login de l'auteur de la PR), `branch`, `base`,
     `sha` (commit relu) ;
   - `verdict` : `approve`, `changes` (au moins une remarque bloquante) ou `comment` ;
-  - `summary` : deux ou trois phrases en français ;
+  - `summary` : une ligne en français, « À faire : … » listant les corrections attendues ;
   - `findings` : liste de `{ severity, file, line, text }`, `severity` valant `bloquant`,
-    `important` ou `mineur` (`[]` si rien) ;
+    `important` ou `mineur` (`[]` si rien), rangée dans cet ordre ;
   - `at` : horodatage ISO 8601 en UTC.
+- Ton de bot de review : une ligne courte par remarque, le problème puis la correction. Aucun
+  compliment ni appréciation générale (« bonne approche », « travail propre »), aucune redite
+  de ce qui est conforme : seulement ce qu'il faut changer ou surveiller.
 - Si l'outil n'est pas disponible dans la session, le signaler en une ligne à la fin de la
   review au lieu de passer l'étape sous silence.
 
