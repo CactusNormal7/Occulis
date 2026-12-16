@@ -577,7 +577,7 @@ Dans les deux cas, `users.name` reçoit **la même valeur normalisée** que `pla
 Si l'inscription échoue entre le profil et le compte (une course sur l'adresse), le profil
 orphelin est ramassé par le ménage nocturne.
 
-`databaseHooks.user.delete.before` **anonymise le profil** d'un compte supprimé, par le
+`databaseHooks.user.delete.after` **anonymise le profil** d'un compte supprimé, par le
 joueur comme par un administrateur : `players.handle` devient `anonymousHandle()`
 (`deleted-<12 caractères de l'identifiant>`). Le profil survit, parce que les logs de
 parties le référencent et doivent rester rejouables pour l'adversaire. Le préfixe est
@@ -989,7 +989,7 @@ Points de fonctionnement :
   `readMyMatch()`, `recordStatement()`) avec son identifiant : on voit ses parties comme
   il les voit lui-même, jamais davantage.
 - **La suppression d'un compte efface ses relations** : `forgetPlayer()` est ajouté au lot
-  du crochet `user.delete.before` (`auth/better-auth.ts`).
+  du crochet `user.delete.after` (`auth/anonymize-player.ts`, appelé depuis `better-auth.ts`).
 
 ### `SocialDO` — présence, poussées, défis
 
