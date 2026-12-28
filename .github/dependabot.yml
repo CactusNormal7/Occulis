@@ -1,0 +1,27 @@
+# Veille de dépendances. Dependabot ouvre une pull request vers `staging` :
+# - pour les actions GitHub, épinglées par empreinte de commit (audit de sécurité du
+#   2026-11-23, constat 10), afin que l'empreinte suive les nouvelles versions ;
+# - pour les paquets npm, une fois par semaine, mineures et correctifs regroupés.
+# Les alertes de sécurité ouvrent leur pull request sans attendre ce calendrier.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: staging
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: npm
+    directory: /
+    target-branch: staging
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: chore
+      include: scope

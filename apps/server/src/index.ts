@@ -9,6 +9,7 @@ import { sweep } from "./maintenance.js";
 import { isFriend, readWatchRow } from "./social/queries.js";
 import { decideWatch } from "./social/relations.js";
 import { legacyRedirect } from "./legacy-routes.js";
+import { withSecurityHeaders } from "./security-headers.js";
 import { type Locale, localeFromCookie, resolveLocale } from "@occulis/i18n";
 
 export { MatchDO } from "./match-do.js";
@@ -30,75 +31,7 @@ export { SocialDO } from "./social-do.js";
  */
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const url = new URL(request.url);
-
-    // L'adresse bien connue que les gestionnaires de mots de passe ouvrent pour
-    // « changer le mot de passe de ce site » (W3C, change-password-url).
-    if (url.pathname === "/.well-known/change-password") {
-      return Response.redirect(`${url.origin}/profile/#security`, 302);
-    }
-    const legacy = request.method === "GET" ? legacyRedirect(url) : undefined;
-    if (legacy !== undefined) return Response.redirect(legacy, 301);
-    const page = pageFor(url.pathname);
-    if (page !== undefined)
-      return env.ASSETS.fetch(new Request(new URL(page, url.origin), request));
-    // Construite par requête : les bindings n'existent que là, et l'URL de base doit
-    // être celle par laquelle on est joint, sinon les liens envoyés par courrier
-    // pointeraient vers un autre environnement que celui où l'inscription a eu lieu.
-    //
-    // Sans secret, Better Auth ne refuse **pas** de démarrer dans un Worker : il ne
-    // reconnaît la production qu'à `NODE_ENV`, absent ici, et retombe sans rien dire sur
-    // son secret par défaut, public — n'importe qui pourrait alors signer un cookie de
-    // session. On refuse donc l'authentification plutôt que de la servir ainsi ; le
-    // client statique et les parties, qui ne reposent que sur le jeton de siège, restent
-    // servis.
-    if (!hasAuthSecret(env)) {
-      // Cette liste doit couvrir tout routeur qui lit une session : une route oubliée ici
-      // serait servie avec le secret public de Better Auth.
-      if (
-        url.pathname.startsWith("/api/auth/") ||
-        url.pathname.startsWith("/api/admin/") ||
-        url.pathname === "/api/me" ||
-        url.pathname.startsWith("/api/me/") ||
-        url.pathname === "/api/queue" ||
-        url.pathname === "/api/social" ||
-        url.pathname.startsWith("/api/friends") ||
-        url.pathname.startsWith("/api/blocks") ||
-        url.pathname === "/api/players/search" ||
-        /^\/match\/[\w-]+\/watch$/.test(url.pathname)
-      ) {
-        console.error("[auth] AUTH_SECRET missing or too short: authentication refused");
-        return new Response("authentication unavailable", { status: 503 });
-      }
-    }
-    const auth = buildAuth(env, url.origin, localeOf(request));
-
-    const authenticated = await handleAuth(auth, env, request, url.pathname);
-    if (authenticated !== undefined) return authenticated;
-
-    const administered = await handleAdmin(auth, env, request, url);
-    if (administered !== undefined) return administered;
-
-    const own = await handleMe(auth, env, request, url);
-    if (own !== undefined) return own;
-
-    const social = await handleSocial(auth, env, request, url);
-    if (social !== undefined) return social;
-
-    if (url.pathname === "/api/queue") return joinQueue(request, env, auth, url);
-    if (url.pathname === "/api/social") return joinSocial(request, env, auth, url);
-
-    const watched = url.pathname.match(/^\/match\/([\w-]+)\/watch$/)?.[1];
-    if (watched !== undefined) return watchMatch(request, env, auth, url, watched);
-
-    const matchId = url.pathname.match(/^\/match\/([\w-]+)$/)?.[1];
-    if (matchId !== undefined) {
-      return env.MATCH.get(env.MATCH.idFromName(matchId)).fetch(request);
-    }
-
-    // Le client statique est servi par le même Worker : client et serveur partent du
-    // même commit, donc du même `core` (docs/architecture.md section 4).
-    return env.ASSETS.fetch(request);
+    return withSecurityHeaders(await route(request, env));
   },
 
   /** Le ménage nocturne (`maintenance.ts`), au cron de `wrangler.toml`. */
@@ -106,6 +39,78 @@ export default {
     await sweep(env);
   },
 } satisfies ExportedHandler<Env>;
+
+/** Aiguille une requête vers la page, la route d'API ou le Durable Object qui la sert. */
+async function route(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+
+  // L'adresse bien connue que les gestionnaires de mots de passe ouvrent pour
+  // « changer le mot de passe de ce site » (W3C, change-password-url).
+  if (url.pathname === "/.well-known/change-password") {
+    return Response.redirect(`${url.origin}/profile/#security`, 302);
+  }
+  const legacy = request.method === "GET" ? legacyRedirect(url) : undefined;
+  if (legacy !== undefined) return Response.redirect(legacy, 301);
+  const page = pageFor(url.pathname);
+  if (page !== undefined) return env.ASSETS.fetch(new Request(new URL(page, url.origin), request));
+  // Construite par requête : les bindings n'existent que là, et l'URL de base doit
+  // être celle par laquelle on est joint, sinon les liens envoyés par courrier
+  // pointeraient vers un autre environnement que celui où l'inscription a eu lieu.
+  //
+  // Sans secret, Better Auth ne refuse **pas** de démarrer dans un Worker : il ne
+  // reconnaît la production qu'à `NODE_ENV`, absent ici, et retombe sans rien dire sur
+  // son secret par défaut, public — n'importe qui pourrait alors signer un cookie de
+  // session. On refuse donc l'authentification plutôt que de la servir ainsi ; le
+  // client statique et les parties, qui ne reposent que sur le jeton de siège, restent
+  // servis.
+  if (!hasAuthSecret(env)) {
+    // Cette liste doit couvrir tout routeur qui lit une session : une route oubliée ici
+    // serait servie avec le secret public de Better Auth.
+    if (
+      url.pathname.startsWith("/api/auth/") ||
+      url.pathname.startsWith("/api/admin/") ||
+      url.pathname === "/api/me" ||
+      url.pathname.startsWith("/api/me/") ||
+      url.pathname === "/api/queue" ||
+      url.pathname === "/api/social" ||
+      url.pathname.startsWith("/api/friends") ||
+      url.pathname.startsWith("/api/blocks") ||
+      url.pathname === "/api/players/search" ||
+      /^\/match\/[\w-]+\/watch$/.test(url.pathname)
+    ) {
+      console.error("[auth] AUTH_SECRET missing or too short: authentication refused");
+      return new Response("authentication unavailable", { status: 503 });
+    }
+  }
+  const auth = buildAuth(env, url.origin, localeOf(request));
+
+  const authenticated = await handleAuth(auth, env, request, url.pathname);
+  if (authenticated !== undefined) return authenticated;
+
+  const administered = await handleAdmin(auth, env, request, url);
+  if (administered !== undefined) return administered;
+
+  const own = await handleMe(auth, env, request, url);
+  if (own !== undefined) return own;
+
+  const social = await handleSocial(auth, env, request, url);
+  if (social !== undefined) return social;
+
+  if (url.pathname === "/api/queue") return joinQueue(request, env, auth, url);
+  if (url.pathname === "/api/social") return joinSocial(request, env, auth, url);
+
+  const watched = url.pathname.match(/^\/match\/([\w-]+)\/watch$/)?.[1];
+  if (watched !== undefined) return watchMatch(request, env, auth, url, watched);
+
+  const matchId = url.pathname.match(/^\/match\/([\w-]+)$/)?.[1];
+  if (matchId !== undefined) {
+    return env.MATCH.get(env.MATCH.idFromName(matchId)).fetch(request);
+  }
+
+  // Le client statique est servi par le même Worker : client et serveur partent du
+  // même commit, donc du même `core` (docs/architecture.md section 4).
+  return env.ASSETS.fetch(request);
+}
 
 /**
  * Les parcours de compte ont chacun leur URL, pour que les gestionnaires de mots de passe

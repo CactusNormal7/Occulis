@@ -8,3 +8,10 @@ packages:
 onlyBuiltDependencies:
   - esbuild
   - workerd
+
+# Correctifs de sécurité imposés à des dépendances transitives de dev et de test, tant que
+# leurs parents (eslint, happy-dom) ne les ont pas montés eux-mêmes. À retirer quand
+# `pnpm audit` reste propre sans eux.
+overrides:
+  cross-spawn@7: ^7.1.1
+  ws@8: ^8.23.0
