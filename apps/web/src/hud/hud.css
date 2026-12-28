@@ -99,10 +99,6 @@ body:has(#hud-root:not([hidden]) .hud) #corner-tools {
   color: var(--occ-climb);
 }
 
-.hud-climb i {
-  border-style: dashed;
-}
-
 .hud-trap {
   color: var(--occ-trap);
 }

@@ -164,22 +164,21 @@ function drawDestination(
       });
     return;
   }
-  const destinationColor = selection.climbs.has(key) ? look().state.climb : style.destination;
-  const destinationWidth = selection.climbs.has(key) ? style.pieceWidth : style.destinationWidth;
-  const destinationStrokeAlpha = selection.climbs.has(key)
-    ? Math.min(1, open)
-    : style.destinationStrokeAlpha * Math.min(1, open);
+  const isClimb = selection.climbs.has(key);
+  const color = isClimb ? style.climb : style.destination;
+  const width = isClimb ? style.climbWidth : style.destinationWidth;
+  const strokeAlpha = isClimb ? 1 : style.destinationStrokeAlpha;
   g.poly(scaled(quad, Math.min(1, open)))
     .fill({
-      color: destinationColor,
+      color,
       alpha: lerp(style.destinationFillAlpha, glow) * Math.min(1, open),
     })
     .stroke({
-      width: destinationWidth * px,
-      color: destinationColor,
-      alpha: destinationStrokeAlpha,
+      width: width * px,
+      color,
+      alpha: strokeAlpha * Math.min(1, open),
     });
-  if (selection.climbs.has(key)) return;
+  if (isClimb) return;
   // La gemme centrale : elle jaillit un peu trop grande, puis se pose.
   g.poly(scaled(quad, style.destinationGem * open)).fill({
     color: style.destination,
