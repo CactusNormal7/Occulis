@@ -25,6 +25,15 @@ function duel(board = Board.flat(6, 3)): GameState {
   ]);
 }
 
+/** Une case haute à côté de l'éclaireur du camp A, au trait : il peut y grimper. */
+function besideLedge(): GameState {
+  return createGame(Board.fromAscii(["01", "00", "00", "00", "00", "00"]), ruleset, [
+    placePiece("a-scout", "scout", "A", 0, 0),
+    placePiece("a-cmd", "commander", "A", 0, 5),
+    placePiece("b-cmd", "commander", "B", 1, 5),
+  ]);
+}
+
 /** Les destinations proposées à une pièce, sous forme de clés `x,y`. */
 function destinationsOf(state: GameState, pieceId: string): Set<string> {
   return new Set(
@@ -51,12 +60,7 @@ describe("legalActions", () => {
   });
 
   it("marque les montées dans les coups légaux transmis au client", () => {
-    const state = createGame(Board.fromAscii(["01", "00", "00", "00", "00", "00"]), ruleset, [
-      placePiece("a-scout", "scout", "A", 0, 0),
-      placePiece("a-cmd", "commander", "A", 0, 5),
-      placePiece("b-cmd", "commander", "B", 1, 5),
-    ]);
-    const climb = legalActions(state).find(
+    const climb = legalActions(besideLedge()).find(
       (action) =>
         action.kind === "move" &&
         action.pieceId === "a-scout" &&
@@ -235,6 +239,24 @@ describe("historique et rejeu", () => {
     expect(rebuilt.activePlayer).toBe(played.activePlayer);
     expect([...rebuilt.pieces.values()]).toEqual([...played.pieces.values()]);
     expect(rebuilt.history).toEqual(played.history);
+  });
+
+  it("ne consigne jamais `step`, même en jouant un coup tiré de `legalActions`", () => {
+    // Un `LegalAction` passe pour une `Action` aux yeux de TypeScript : seule l'exécution
+    // garantit que la donnée d'affichage reste hors du log.
+    const start = besideLedge();
+    const climb = legalActions(start).find(
+      (action) => action.kind === "move" && action.step === "climb",
+    );
+    if (climb === undefined) throw new Error("aucune montée proposée");
+    const logged: Action = { kind: "move", pieceId: "a-scout", to: { x: 1, y: 0 } };
+
+    for (const state of [unwrap(applyAction(start, climb)), unwrap(replay(start, [climb]))]) {
+      expect(state.history).toStrictEqual([
+        { player: "A", action: logged, captured: undefined, trapped: undefined },
+      ]);
+      expect(JSON.stringify(state.history)).not.toContain("step");
+    }
   });
 
   it("signale le coup fautif d'un log corrompu plutôt que de diverger en silence", () => {

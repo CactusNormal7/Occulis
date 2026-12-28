@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   Board,
   type GameState,
+  type LegalAction,
   type Piece,
   applyAction,
   coordKey,
@@ -116,6 +117,18 @@ describe("resolveClick", () => {
     const outcome = resolveClick(legalActions(state), state, selection, to);
 
     expect(outcome).toEqual({
+      kind: "play",
+      action: { kind: "move", pieceId: "a-scout", to },
+    });
+  });
+
+  it("joue une montée sans renvoyer `step` au serveur", () => {
+    const state = game();
+    const to = { x: 0, y: 1 };
+    const legal: LegalAction[] = [{ kind: "move", pieceId: "a-scout", to, step: "climb" }];
+    const selection = selectionFor(legal, pieceOf(state, "a-scout"));
+
+    expect(resolveClick(legal, state, selection, to)).toStrictEqual({
       kind: "play",
       action: { kind: "move", pieceId: "a-scout", to },
     });

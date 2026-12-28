@@ -534,9 +534,12 @@ de `lastSeenTurn` pour les fantômes.
 
 ```ts
 type Action =
-  | { kind: "move"; pieceId: PieceId; to: Coord; step?: MoveKind }
+  | { kind: "move"; pieceId: PieceId; to: Coord }
   | { kind: "ability"; pieceId: PieceId; target: Coord }
   | { kind: "resign"; player?: PlayerId };
+
+// Un coup proposé : l'action, plus la nature du pas (`"climb"`) pour l'affichage.
+type LegalAction = (MoveAction & { step?: MoveKind }) | Exclude<Action, MoveAction>;
 ```
 
 | Fonction                                | Rôle                                                                        |
@@ -548,7 +551,7 @@ type Action =
 | `abilityTargetsFor()` (privée)          | Cibles de la capacité d'une pièce (`PieceType.ability`), vide sans capacité |
 | `isForbidden()` (privée)                | Le coup exposerait-il son roi ? Toujours faux sans `check`                  |
 | `playMove()` / `useAbility()` (privées) | Appliquent un déplacement (prise, puis piège adverse) ou une capacité       |
-| `legalActions()`                        | Toutes les actions légales du joueur au trait                               |
+| `legalActions()`                        | Toutes les actions légales du joueur au trait, en `LegalAction[]`           |
 | `validateAction()`                      | Valide une action ; `Result<Action, ActionError>`                           |
 | `applyAction()`                         | Valide puis applique ; `Result<GameState, ActionError>`                     |
 | `replay()`                              | Rejoue un log depuis un état de départ ; `Result<GameState, ReplayError>`   |
@@ -556,6 +559,11 @@ type Action =
 `destinationsFor()` reçoit l'occupation **en paramètre** plutôt que de la recalculer :
 `legalActions()` la calcule une fois par lot et non par pièce. `occupancyWithout()` en
 retire la case de la pièce examinée, qu'elle libère en partant.
+
+**`step` n'entre jamais dans le log.** TypeScript accepte un `LegalAction` là où une `Action`
+est attendue : la garantie est donc à l'exécution. `playMove()` reconstruit le coup champ par
+champ avant de l'écrire dans `history`, et `parseAction()` (`@occulis/protocol`) fait de même
+pour tout coup reçu du réseau, avant que le serveur ne l'écrive en base.
 
 ### Une action = le déplacement d'une pièce
 
@@ -662,7 +670,7 @@ interface PlayerView {
   activePlayer;
   turn;
   outcome;
-  legalActions: readonly Action[]; // ses coups, vide s'il n'est pas au trait
+  legalActions: readonly LegalAction[]; // ses coups, vide s'il n'est pas au trait
   visible: ReadonlySet<CoordKey>;
   ownPieces: readonly Piece[];
   visibleEnemies: readonly Piece[];

@@ -1118,7 +1118,8 @@ champs de `WireView` — `journal` (les coups tels que le destinataire les a vus
 
 La version est passée de 10 à 11 avec le marquage des montées : les entrées
 `{ kind: "move", …, step: "climb" }` dans `legalActions` transmises par chaque `view`
-(champ optionnel, absent du log et des coups envoyés par le client).
+(type `LegalAction` de `core` ; champ optionnel, que `parseAction()` retire d'un coup reçu et
+qui n'entre donc jamais dans le log).
 
 La version est passée de 5 à 6 avec les spectateurs (`watching`, `spectators`). Le canal
 social (`SocialClientMessage` / `SocialServerMessage`, `packages/protocol/src/social.ts`)

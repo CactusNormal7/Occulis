@@ -24,21 +24,18 @@ import { type GameState, occupancy, piecesOf } from "./state.js";
  * abandonne ; absent — tous les logs d'avant —, c'est le joueur au trait.
  */
 export type Action =
-  | {
-      readonly kind: "move";
-      readonly pieceId: PieceId;
-      readonly to: Coord;
-      /**
-       * Présent dans la liste des coups légaux transmise au client (`viewFor`), jamais
-       * dans le log ni dans un coup reçu du réseau : grimper consomme le tour entier.
-       */
-      readonly step?: MoveKind;
-    }
+  | { readonly kind: "move"; readonly pieceId: PieceId; readonly to: Coord }
   | { readonly kind: "ability"; readonly pieceId: PieceId; readonly target: Coord }
   | { readonly kind: "resign"; readonly player?: PlayerId | undefined };
 
 export type MoveAction = Extract<Action, { readonly kind: "move" }>;
 export type AbilityAction = Extract<Action, { readonly kind: "ability" }>;
+
+/**
+ * Un coup proposé au joueur : une `Action`, plus la nature du pas pour que l'interface
+ * distingue une montée. `step` ne sert qu'à l'affichage et n'entre jamais dans le log.
+ */
+export type LegalAction = (MoveAction & { readonly step?: MoveKind }) | Exclude<Action, MoveAction>;
 
 export type ActionError =
   | { readonly code: "game-over" }
@@ -144,8 +141,8 @@ function candidateActions(
   state: GameState,
   piece: Piece,
   occupied: ReadonlySet<CoordKey>,
-): Action[] {
-  const actions: Action[] = [];
+): LegalAction[] {
+  const actions: LegalAction[] = [];
   for (const option of movementOptionsFor(state, piece, occupied).values()) {
     const move: MoveAction = { kind: "move", pieceId: piece.id, to: option.coord };
     actions.push(option.kind === "climb" ? { ...move, step: "climb" } : move);
@@ -161,11 +158,11 @@ function landingOf(piece: Piece, action: MoveAction | AbilityAction): Coord {
   return action.kind === "move" ? action.to : piece.coord;
 }
 
-export function legalActions(state: GameState): Action[] {
+export function legalActions(state: GameState): LegalAction[] {
   if (state.outcome !== null) return [];
 
   const occupied = occupancy(state);
-  const actions: Action[] = [];
+  const actions: LegalAction[] = [];
 
   for (const piece of piecesOf(state, state.activePlayer)) {
     for (const action of candidateActions(state, piece, occupied)) {
@@ -211,9 +208,6 @@ export function validateAction(state: GameState, action: Action): Result<Action,
   if (isForbidden(state, piece.id, landingOf(piece, action))) {
     return err({ code: "leaves-king-exposed" });
   }
-  if (action.kind === "move" && action.step !== undefined) {
-    return ok({ kind: "move", pieceId: action.pieceId, to: action.to });
-  }
   return ok(action);
 }
 
@@ -245,6 +239,10 @@ function playMove(state: GameState, action: MoveAction): GameState {
   const trap = trapSprungBy(state.traps, player, action.to);
   const trapped = trap === undefined ? undefined : pieces.get(action.pieceId);
 
+  // Reconstruit champ par champ : TypeScript accepte un `LegalAction` ici, et son `step`
+  // passerait sinon dans le log.
+  const logged: MoveAction = { kind: "move", pieceId: action.pieceId, to: action.to };
+
   const remaining = new Map(pieces);
   if (trapped !== undefined) remaining.delete(trapped.id);
 
@@ -254,7 +252,7 @@ function playMove(state: GameState, action: MoveAction): GameState {
     traps: state.traps.filter((laid) => laid !== trap),
     activePlayer: opponentOf(player),
     turn: state.turn + 1,
-    history: [...state.history, { player, action, captured, trapped }],
+    history: [...state.history, { player, action: logged, captured, trapped }],
   };
   const tookAPiece = captured !== undefined || trapped !== undefined;
   const kingTrapped = trapped !== undefined && state.ruleset.typeOf(trapped).isCommander;

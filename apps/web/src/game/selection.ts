@@ -3,6 +3,7 @@ import {
   type Coord,
   type CoordKey,
   type GameState,
+  type LegalAction,
   type Piece,
   coordEquals,
   coordKey,
@@ -51,7 +52,7 @@ export type ClickOutcome =
  * proposerait des coups refusés.
  */
 export function selectionFor(
-  legal: readonly Action[],
+  legal: readonly LegalAction[],
   piece: Piece,
   enemies: Iterable<Piece> = [],
 ): Selection {
@@ -90,7 +91,7 @@ export function aimAbility(selection: Selection, aiming: boolean): Selection {
  * Fonction totale et sans effet : l'appelant applique le résultat.
  */
 export function resolveClick(
-  legal: readonly Action[],
+  legal: readonly LegalAction[],
   state: GameState,
   selection: Selection | undefined,
   coord: Coord | undefined,
