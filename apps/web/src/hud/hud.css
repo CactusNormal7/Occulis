@@ -95,6 +95,10 @@ body:has(#hud-root:not([hidden]) .hud) #corner-tools {
   color: var(--occ-legal);
 }
 
+.hud-climb {
+  color: var(--occ-climb);
+}
+
 .hud-trap {
   color: var(--occ-trap);
 }

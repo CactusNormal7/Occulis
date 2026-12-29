@@ -107,6 +107,7 @@ export interface SheetCard {
 
 export interface SheetReach {
   readonly moves: string;
+  readonly climbs: string | undefined;
   readonly captures: string | undefined;
   /** Les cases de piège, quand la capacité est armée. */
   readonly traps: string | undefined;
@@ -255,13 +256,20 @@ function reachOf(m: HudMessages, selection: Selection): SheetReach {
   if (selection.aiming) {
     return {
       moves: m.game.hud.moves(0),
+      climbs: undefined,
       captures: undefined,
       traps: m.game.hud.traps(selection.abilityTargets.size),
     };
   }
   const captures = selection.captures.size;
+  let climbs = 0;
+  for (const key of selection.climbs) {
+    if (!selection.captures.has(key)) climbs += 1;
+  }
+  const walks = selection.moves.size - captures - climbs;
   return {
-    moves: m.game.hud.moves(selection.moves.size - captures),
+    moves: m.game.hud.moves(walks),
+    climbs: climbs === 0 ? undefined : m.game.hud.climbs(climbs),
     captures: captures === 0 ? undefined : m.game.hud.captures(captures),
     traps: undefined,
   };
