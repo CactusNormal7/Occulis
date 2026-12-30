@@ -9,6 +9,8 @@ import {
   isComplete,
   placedCount,
   remove,
+  sameTeam,
+  select,
   setKind,
   toEntries,
   verdict,
@@ -93,5 +95,15 @@ describe("brouillon d'équipe", () => {
     expect(placedCount(lifted)).toBe(5);
     expect(lifted.selected).toBe(2);
     expect(placedCount(clear(full))).toBe(0);
+  });
+
+  it("reconnaît une même équipe sans regarder la pièce en main", () => {
+    const full = autoFill(emptyDraft(ruleset), zone);
+    expect(sameTeam(full, select(full, 2))).toBe(true);
+    expect(sameTeam(full, fromEntries(ruleset, toEntries(full).reverse()))).toBe(true);
+    expect(sameTeam(full, remove(full, 2))).toBe(false);
+    // Deux types différents échangent leurs cases : autre placement, autre équipe.
+    const swapped = clickTile(select(full, 0), full.slots[1]!.coord!, zone);
+    expect(sameTeam(full, swapped)).toBe(false);
   });
 });

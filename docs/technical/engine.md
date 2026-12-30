@@ -1080,6 +1080,7 @@ roi en main), chacun avec son type et sa case, et l'emplacement « en main ».
 | `clickTile()`                                                | Le clic sur une case : prendre une pièce posée ; poser la pièce en main sur une case de la zone, **en échangeant** avec celle qui s'y trouvait ; puis prendre en main le prochain emplacement vide |
 | `select()`, `setKind()`, `remove()`, `clear()`, `autoFill()` | Choisir un emplacement, changer de type **dans son rôle seulement**, reprendre, tout retirer, poser le reste sur les cases libres                                                                  |
 | `toEntries()`, `isComplete()`, `placedCount()`               | Ce qui part au serveur, et où l'on en est                                                                                                                                                          |
+| `sameTeam()`                                                 | Deux brouillons enverraient-ils la même équipe ? Sans regarder la pièce en main : seul un vrai changement réarme l'envoi automatique du déploiement                                                |
 | `verdict()`                                                  | `validateTeam()` de `core` sur le brouillon — **la validité n'est jamais redéduite ici**, comme `game/selection.ts` ne redéduit pas la légalité                                                    |
 
 `TeamBuilder.vue` montre le brouillon : la liste des emplacements (`ChoiceList`, le type
@@ -1109,8 +1110,9 @@ pour que sa zone se présente comme celle du camp A. Le clic passe par `tileAt()
   carte (`initialTeam()`) — remplacée à l'arrivée des presets tant que le joueur n'a touché
   à rien. **Juste avant l'échéance** (`AUTO_SEND_MS`, 1,5 s), un brouillon complet et
   valide part de lui-même (`shouldAutoSend()`). Un refus du serveur s'affiche, rend la
-  main et **suspend** cet envoi automatique jusqu'à ce que le joueur modifie l'équipe ou
-  appuie sur Verrouiller.
+  main et **suspend** cet envoi automatique jusqu'à ce que l'équipe change, par le joueur
+  ou par l'arrivée des presets (`nextSubmission()`, `sameTeam()`) ; prendre une pièce en
+  main ne suffit pas. Verrouiller envoie toujours.
 - **Le temps** : le serveur envoie un temps restant et non une échéance ;
   `remainingAt()` le décompte depuis l'arrivée du message sur l'horloge du client
   (`performance.now()`), et `useRemaining()` le réévalue quatre fois par seconde. Les

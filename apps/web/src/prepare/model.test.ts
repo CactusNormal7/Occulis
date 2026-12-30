@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { scenarioFor } from "@occulis/core";
 import type { TeamPreset } from "@occulis/protocol";
-import { initialTeam, remainingAt, secondsLeft, shouldAutoSend, usablePresets } from "./model.js";
+import {
+  initialTeam,
+  nextSubmission,
+  NOT_SUBMITTED,
+  remainingAt,
+  secondsLeft,
+  shouldAutoSend,
+  type Submission,
+  usablePresets,
+} from "./model.js";
 
 const deployment = scenarioFor("ridge-1").deployment;
 if (deployment === undefined) throw new Error("ridge-1 sans déploiement");
@@ -28,12 +37,39 @@ describe("compte à rebours", () => {
   });
 
   it("n'envoie de lui-même qu'un brouillon valide, non verrouillé, une seule fois, juste avant l'échéance", () => {
-    expect(shouldAutoSend(1000, true, false, false)).toBe(true);
-    expect(shouldAutoSend(5000, true, false, false)).toBe(false);
-    expect(shouldAutoSend(1000, false, false, false)).toBe(false);
-    expect(shouldAutoSend(1000, true, true, false)).toBe(false);
-    expect(shouldAutoSend(1000, true, false, true)).toBe(false);
-    expect(shouldAutoSend(1000, true, false, false, true)).toBe(false);
+    const due = { remaining: 1000, valid: true, locked: false, submission: NOT_SUBMITTED };
+    expect(shouldAutoSend(due)).toBe(true);
+    expect(shouldAutoSend({ ...due, remaining: 5000 })).toBe(false);
+    expect(shouldAutoSend({ ...due, valid: false })).toBe(false);
+    expect(shouldAutoSend({ ...due, locked: true })).toBe(false);
+    const sent = nextSubmission(NOT_SUBMITTED, "sent");
+    expect(shouldAutoSend({ ...due, submission: sent })).toBe(false);
+  });
+});
+
+describe("envoi de l'équipe", () => {
+  const autoSends = (submission: Submission) =>
+    shouldAutoSend({ remaining: 0, valid: true, locked: false, submission });
+  const rejected = nextSubmission(nextSubmission(NOT_SUBMITTED, "sent"), "rejected");
+
+  it("rend la main après un refus, sans renvoyer de lui-même la même équipe", () => {
+    expect(rejected.sent).toBe(false);
+    expect(autoSends(rejected)).toBe(false);
+  });
+
+  it("réarme l'envoi automatique dès que l'équipe change", () => {
+    expect(autoSends(nextSubmission(rejected, "team-changed"))).toBe(true);
+  });
+
+  it("reste suspendu quand la même équipe, renvoyée à la main, est refusée de nouveau", () => {
+    const resent = nextSubmission(rejected, "sent");
+    expect(resent.sent).toBe(true);
+    expect(autoSends(nextSubmission(resent, "rejected"))).toBe(false);
+  });
+
+  it("ne renvoie pas une équipe déjà partie, même si le brouillon change", () => {
+    const sent = nextSubmission(NOT_SUBMITTED, "sent");
+    expect(autoSends(nextSubmission(sent, "team-changed"))).toBe(false);
   });
 });
 

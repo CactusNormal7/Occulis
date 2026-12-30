@@ -175,6 +175,16 @@ export function toEntries(draft: TeamDraft): TeamEntry[] {
   );
 }
 
+/** Les deux brouillons enverraient-ils la même équipe ? La pièce en main ne compte pas. */
+export function sameTeam(a: TeamDraft, b: TeamDraft): boolean {
+  const signature = (draft: TeamDraft) =>
+    toEntries(draft)
+      .map(({ kind, coord }) => `${kind}@${coordKey(coord)}`)
+      .sort()
+      .join(" ");
+  return signature(a) === signature(b);
+}
+
 /** Le verdict de la règle sur le brouillon — `validateTeam()`, sans rien y ajouter. */
 export function verdict(
   ruleset: Ruleset,
