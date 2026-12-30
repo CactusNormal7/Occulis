@@ -97,9 +97,7 @@ export class Friends {
       markRead: (friendId) => {
         void friendsApi.markRead(friendId);
         this.state = readAll(this.state, friendId);
-        // Appelé pendant le montage de la conversation, dans l'îlot même : le redessiner
-        // aussitôt relancerait le rendu de Vue au milieu du sien.
-        queueMicrotask(() => this.render());
+        this.render();
       },
       relation: (playerId) => relationTo(this.state, playerId),
       friends: () => this.state.overview?.friends ?? [],

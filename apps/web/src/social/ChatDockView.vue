@@ -5,7 +5,8 @@
  * la conversation choisie. Elle reste ouverte pendant que la page change sous elle.
  *
  * Ouvrir une conversation lit son fil **avant** de la montrer : le panneau passe de la
- * liste au fil complet, sans fil vide entre les deux.
+ * liste au fil complet, sans fil vide entre les deux. Rouvrir la fenêtre sur une
+ * conversation fait de même : repliée, elle n'écoute plus ce qui arrive.
  */
 import { computed, ref, shallowRef } from "vue";
 import type { ChatPage, Friend } from "@occulis/protocol";
@@ -52,18 +53,25 @@ const launcherLabel = computed(() =>
   props.unread > 0 ? text.value.dock.openUnread(props.unread) : text.value.dock.open,
 );
 
+/** Lit le fil, puis le montre ; un échec se dit au-dessus de la liste des amis. */
 async function openConversation(friend: Friend) {
   const outcome = await loadCache.request(R.chat(friend.id), { force: true });
   if (!outcome.ok) {
     error.value = outcome.message;
+    active.value = undefined;
     return;
   }
   error.value = undefined;
   active.value = { friend, page: outcome.value };
 }
 
-function toggle() {
-  open.value = !open.value;
+async function toggle() {
+  if (open.value) {
+    open.value = false;
+    return;
+  }
+  if (activeFriend.value !== undefined) await openConversation(activeFriend.value);
+  open.value = true;
 }
 </script>
 
@@ -87,6 +95,7 @@ function toggle() {
       :friend="activeFriend"
       :page="active.page"
       :context="context"
+      :hidden="hidden"
     />
     <template v-else>
       <FormMessage v-if="error !== undefined" tone="error">{{ error }}</FormMessage>

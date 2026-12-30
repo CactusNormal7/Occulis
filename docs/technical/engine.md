@@ -219,8 +219,12 @@ d'envoi, `friends/thread.ts`). La même conversation sert la **fenêtre flottant
 routé, elle suit la page d'onglet en onglet ; dans le jeu, c'est un îlot (`#chat-dock-root`,
 `app/islands.ts`) que `Friends.dock()` alimente et qui se retire, sans être démonté, pendant
 une partie, le déploiement et l'écran des équipes. Ouvrir une conversation dans la fenêtre
-lit son fil **avant** de la montrer (`loadCache.request`, au clic) ; le partage lit de même
-ses choix au clic, puis ouvre sa fenêtre complète. Une conversation ne lit pas l'état social
+lit son fil **avant** de la montrer (`loadCache.request`, au clic), et la rouvrir sur une
+conversation le relit de même : repliée, elle n'écoute plus le canal. Si cette lecture
+échoue, la fenêtre montre la liste des amis et le refus. Le partage lit lui aussi ses choix
+au clic, puis ouvre sa fenêtre complète. **Un message n'est marqué lu que s'il est à
+l'écran** : masquée par une partie (`hidden`), la conversation reçoit les messages sans rien
+marquer, et marque le fil lu quand elle reparaît. Une conversation ne lit pas l'état social
 elle-même : la page lui passe un `ChatContext` (`social/chat-context.ts`) — écoute du canal,
 lecture, relation à un joueur, demande en ami, et, dans le jeu seulement, regarder une partie. La liste d'amis du profil (`provideSocial()`,
 `profile/social.ts`) part de la valeur du cache — la page l'a attendue avant de paraître

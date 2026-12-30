@@ -11,7 +11,10 @@ export interface ChatContext {
   readonly readOnly: boolean;
   /** S'abonne aux poussées du canal social ; rend de quoi se désabonner. */
   readonly listen: (listener: (message: SocialServerMessage) => void) => () => void;
-  /** Les messages de cet ami viennent d'être lus. */
+  /**
+   * Les messages de cet ami viennent d'être lus. La page se redessine aussitôt : ne jamais
+   * l'appeler pendant un rendu.
+   */
   readonly markRead: (friendId: string) => void;
   /** Ce qu'est un joueur pour le lecteur, d'après sa liste d'amis. */
   readonly relation: (playerId: string) => Relation | undefined;

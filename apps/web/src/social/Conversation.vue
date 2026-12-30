@@ -3,10 +3,10 @@
  * Une conversation avec un ami, partagée par la page de profil et la fenêtre flottante :
  * le fil, ses réactions et ses partages, et de quoi écrire. Elle reçoit sa première page
  * déjà lue — c'est à l'hôte de l'attendre — puis y fond ce que le canal pousse, ce qu'on
- * envoie et les messages plus anciens chargés à la demande. Lire le fil le marque lu, sauf
- * sous emprunt.
+ * envoie et les messages plus anciens chargés à la demande. Voir le fil le marque lu, sauf
+ * sous emprunt ; masquée, la conversation se tient à jour sans rien marquer.
  */
-import { computed, onBeforeUnmount, shallowRef, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from "vue";
 import { isReaction, type ChatMessage, type ChatPage, type ShareRequest } from "@occulis/protocol";
 import {
   Button,
@@ -32,6 +32,8 @@ const props = defineProps<{
   /** La page la plus récente du fil, déjà lue. */
   page: ChatPage;
   context: ChatContext;
+  /** L'hôte la garde montée sans la montrer. */
+  hidden?: boolean | undefined;
 }>();
 
 /** La longueur d'un message, bornée comme côté serveur. */
@@ -46,7 +48,8 @@ const error = shallowRef<string | undefined>(undefined);
 const options = shallowRef<ShareOptions | undefined>(undefined);
 
 function markRead() {
-  if (!props.context.readOnly) props.context.markRead(props.friend.id);
+  if (props.hidden || props.context.readOnly) return;
+  props.context.markRead(props.friend.id);
 }
 
 // Une relecture du fil s'y fond sans perdre ce qui est arrivé entre-temps.
@@ -55,10 +58,14 @@ watch(
   (page) => {
     thread.value = merged(page.messages, thread.value);
     hasMore.value = page.hasMore;
-    markRead();
   },
   { immediate: true },
 );
+
+// Marquer lu redessine la page hôte : seulement une fois le fil affiché, jamais pendant le
+// rendu de la conversation, que l'hôte est peut-être en train de faire.
+onMounted(markRead);
+watch(() => [props.page, props.hidden], markRead, { flush: "post" });
 
 /** Le message appartient-il au fil avec cet ami ? */
 const inThread = (sender: string, recipient: string) =>
