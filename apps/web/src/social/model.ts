@@ -105,9 +105,17 @@ export function receive(state: SocialState, message: SocialServerMessage): Socia
   }
 }
 
-/** Les messages d'un ami viennent d'être lus : son compteur retombe. */
-export function readAll(state: SocialState, friendId: string): SocialState {
-  return mapFriends(state, friendId, (friend) => ({ ...friend, unread: 0 }));
+/** `count` messages d'un ami viennent d'être lus : son compteur baisse d'autant. */
+export function readSome(state: SocialState, friendId: string, count: number): SocialState {
+  return mapFriends(state, friendId, (friend) => ({
+    ...friend,
+    unread: Math.max(0, friend.unread - count),
+  }));
+}
+
+/** Ce qu'il reste de non lus d'un ami, d'après le serveur. */
+export function withUnread(state: SocialState, friendId: string, unread: number): SocialState {
+  return mapFriends(state, friendId, (friend) => ({ ...friend, unread }));
 }
 
 export function friendOf(state: SocialState, friendId: string): Friend | undefined {

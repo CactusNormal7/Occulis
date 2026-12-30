@@ -148,6 +148,14 @@ export interface ChatPage {
   readonly hasMore: boolean;
 }
 
+/** La réponse à `POST /api/friends/:id/messages/read` (`{ messageIds }`). */
+export interface MessagesRead {
+  /** Ceux que cette demande a marqués. */
+  readonly read: number;
+  /** Ceux de cet ami qui restent non lus. */
+  readonly unread: number;
+}
+
 /** Une invitation à jouer, vivante tant que son auteur garde le jeu ouvert. */
 export interface Challenge {
   readonly from: SocialPlayer;

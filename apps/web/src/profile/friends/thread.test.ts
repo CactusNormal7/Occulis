@@ -1,6 +1,6 @@
 import type { ChatMessage } from "@occulis/protocol";
 import { describe, expect, it } from "vitest";
-import { merged, nextReaction, withMessage, withReactions } from "./thread.js";
+import { merged, nextReaction, unreadIds, withMessage, withReactions, withRead } from "./thread.js";
 
 function message(id: string, createdAt: number, body = id): ChatMessage {
   return {
@@ -37,6 +37,19 @@ describe("merged", () => {
   it("garde la version la plus récente d'un message relu", () => {
     const read = { ...message("1", 10), readAt: 15 };
     expect(merged([read], [message("1", 10)])[0]?.readAt).toBe(15);
+  });
+});
+
+describe("messages non lus", () => {
+  const thread = [message("1", 10), { ...message("2", 20), readAt: 25 }, message("3", 30)];
+
+  it("ne retient que les messages reçus de l'ami et pas encore lus", () => {
+    expect(unreadIds(thread, "anne")).toEqual(["1", "3"]);
+    expect(unreadIds(thread, "bruno")).toEqual([]);
+  });
+
+  it("marque lus les seuls messages nommés", () => {
+    expect(unreadIds(withRead(thread, ["1"], 40), "anne")).toEqual(["3"]);
   });
 });
 

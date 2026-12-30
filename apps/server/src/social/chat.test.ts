@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { MAX_MESSAGE_LENGTH, checkMessage, checkOutgoing, readShare } from "./chat.js";
+import {
+  MAX_MESSAGE_LENGTH,
+  checkMessage,
+  checkOutgoing,
+  readMessageIds,
+  readShare,
+} from "./chat.js";
 import { prefixRange } from "./search.js";
 
 describe("checkMessage", () => {
@@ -41,6 +47,17 @@ describe("readShare", () => {
     expect(readShare({ kind: "replay", matchId: "../admin" })).toBeUndefined();
     expect(readShare({ kind: "secret", matchId: "m" })).toBeUndefined();
     expect(readShare("replay")).toBeUndefined();
+  });
+});
+
+describe("readMessageIds", () => {
+  it("lit une liste d'identifiants, vide comprise, et refuse le reste", () => {
+    expect(readMessageIds(["m-1", "m_2"])).toEqual(["m-1", "m_2"]);
+    expect(readMessageIds([])).toEqual([]);
+    expect(readMessageIds(undefined)).toBeUndefined();
+    expect(readMessageIds("m-1")).toBeUndefined();
+    expect(readMessageIds(["m-1", 2])).toBeUndefined();
+    expect(readMessageIds(["../x"])).toBeUndefined();
   });
 });
 

@@ -9,7 +9,7 @@ import { guardCaller } from "../auth/guard.js";
 import { parsePage } from "../admin/paging.js";
 import { listMyMatches, readCurrentMatch, readMyMatch } from "../me/queries.js";
 import { callSocial, pushTo } from "../social-do.js";
-import { checkOutgoing } from "./chat.js";
+import { checkOutgoing, readMessageIds } from "./chat.js";
 import {
   acceptRequest,
   block,
@@ -185,7 +185,7 @@ export async function handleSocial(
       const { body, share } = (await readBody(request)) as { body?: unknown; share?: unknown };
       const checked = checkOutgoing(body, share, self, friend);
       if (!checked.ok) return failure(checked.code);
-      if (checked.share !== undefined && !(await shareAllowed(db, self, checked.share)))
+      if (checked.share !== undefined && !(await shareAllowed(db, self, friend, checked.share)))
         return failure("SHARE_UNAVAILABLE");
       const message = await insertMessage(db, self, friend, checked.body, checked.share, now);
       if (message === undefined) return failure("RATE_LIMITED");
@@ -193,8 +193,11 @@ export async function handleSocial(
       await pushToBoth(env, self, friend, { kind: "message", message });
       return Response.json(message);
     }
-    if (rest === "/messages/read")
-      return Response.json({ read: await markRead(db, self, friend, now) });
+    if (rest === "/messages/read") {
+      const seen = readMessageIds((await readBody(request)).messageIds);
+      if (seen === undefined) return failure("BAD_MESSAGES");
+      return Response.json(await markRead(db, self, friend, seen, now));
+    }
 
     if (rest === "/challenge") {
       const target = await handleOf(db, friend);

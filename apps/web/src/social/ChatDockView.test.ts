@@ -15,15 +15,16 @@ vi.mock("./api.js", async (original) => ({
   messages: vi.fn(),
 }));
 
-const BORIS: Friend = {
-  id: "boris",
-  handle: "Boris",
+const DAN: Friend = {
+  id: "dan",
+  handle: "Dan",
   online: true,
   since: 0,
   allowSpectators: true,
   unread: 0,
   matches: [],
 };
+const BORIS: Friend = { ...DAN, id: "boris", handle: "Boris" };
 
 function message(id: string): ChatMessage {
   return {
@@ -39,10 +40,12 @@ function message(id: string): ChatMessage {
 }
 
 const listeners = new Set<(pushed: SocialServerMessage) => void>();
-const markRead = vi.fn<(friendId: string) => void>();
+const openedListeners = new Set<() => void>();
+const markRead = vi.fn<(friendId: string, messageIds: readonly string[]) => void>();
 const warn = vi.spyOn(console, "warn");
 let host: HTMLElement;
 let hidden: boolean;
+let unread: number;
 let render: () => void;
 
 function serve(...thread: ChatMessage[]) {
@@ -56,25 +59,47 @@ function push(received: ChatMessage) {
   for (const listener of listeners) listener({ kind: "message", message: received });
 }
 
-async function click(label: string) {
-  const buttons = [...host.querySelectorAll("button")];
+/** Une lecture du fil qui attend qu'on y réponde. */
+function serveLater() {
+  let answer: (...thread: ChatMessage[]) => void = () => undefined;
+  const pending = new Promise<Awaited<ReturnType<typeof api.messages>>>((resolve) => {
+    answer = (...thread) => resolve({ ok: true, value: { messages: thread, hasMore: false } });
+  });
+  vi.mocked(api.messages).mockReturnValueOnce(pending);
+  return answer;
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve));
+const lastRead = () => markRead.mock.lastCall?.[1];
+
+async function click(label: string, within: ParentNode = host) {
+  const buttons = [...within.querySelectorAll("button")];
   const button = buttons.find((each) =>
     [each.getAttribute("aria-label"), each.textContent.trim()].includes(label),
   );
   if (button === undefined) throw new Error(`bouton introuvable : ${label}`);
   button.click();
-  await vi.waitFor(() => expect(api.messages).toHaveBeenCalled());
-  await new Promise((resolve) => setTimeout(resolve));
+  await settle();
+}
+
+/** Ouvre la conversation avec un ami, depuis la liste. */
+async function choose(friend: Friend) {
+  const row = [...host.querySelectorAll("li")].find((each) =>
+    each.textContent.includes(friend.handle),
+  );
+  if (row === undefined) throw new Error(`ami introuvable : ${friend.handle}`);
+  await click("Messages", row);
 }
 
 beforeEach(async () => {
   host = document.createElement("div");
   hidden = false;
+  unread = 0;
   const island = mountIsland<ChatDockIsland>(host, ChatDockView);
   render = () =>
     island({
       locale: "en",
-      friends: [BORIS],
+      friends: [{ ...BORIS, unread }, DAN],
       unread: 0,
       hidden,
       context: {
@@ -83,9 +108,13 @@ beforeEach(async () => {
           listeners.add(listener);
           return () => listeners.delete(listener);
         },
+        onOpened: (listener) => {
+          openedListeners.add(listener);
+          return () => openedListeners.delete(listener);
+        },
         markRead,
         relation: () => "friend",
-        friends: () => [BORIS],
+        friends: () => [{ ...BORIS, unread }, DAN],
         requestFriend: () => Promise.resolve(undefined),
       },
     });
@@ -93,23 +122,73 @@ beforeEach(async () => {
   markRead.mockImplementation(() => render());
   serve(message("1"));
   render();
-  host.querySelector<HTMLButtonElement>(".occ-dock__launcher")?.click();
-  await new Promise((resolve) => setTimeout(resolve));
   await click("Messages");
+  await choose(BORIS);
 });
 
 afterEach(() => {
   expect(warn).not.toHaveBeenCalled();
   listeners.clear();
+  openedListeners.clear();
   vi.clearAllMocks();
 });
 
 describe("fenêtre de discussion", () => {
-  it("marque lu le fil ouvert, puis chaque message qui y arrive", () => {
+  it("marque lu le fil ouvert, puis chaque message qui y arrive", async () => {
     expect(host.textContent).toContain("texte 1");
-    expect(markRead).toHaveBeenCalledTimes(1);
+    expect(lastRead()).toEqual(["1"]);
     push(message("2"));
-    expect(markRead).toHaveBeenCalledTimes(2);
+    await settle();
+    expect(lastRead()).toEqual(["2"]);
+  });
+
+  it("ne marque pas lu un message manqué, et l'affiche quand le canal se rouvre", async () => {
+    push(message("3"));
+    await settle();
+    expect(lastRead()).toEqual(["3"]);
+
+    serve(message("1"), message("2"), message("3"));
+    for (const listener of openedListeners) listener();
+    await settle();
+    expect(host.textContent).toContain("texte 2");
+    expect(markRead.mock.calls.flatMap(([, ids]) => ids)).toContain("2");
+  });
+
+  it("retrouve un message arrivé pendant la lecture du fil", async () => {
+    await click("Close messages");
+    const answer = serveLater();
+    await click("Messages");
+    unread = 1;
+    push(message("2"));
+    const seen = { ...message("1"), readAt: 5 };
+    serve(seen, message("2"));
+    answer(seen);
+    await settle();
+    expect(host.textContent).toContain("texte 2");
+    expect(lastRead()).toEqual(["2"]);
+  });
+
+  it("ne montre que la dernière conversation demandée", async () => {
+    await click("Conversations");
+    const answerBoris = serveLater();
+    await choose(BORIS);
+    serve({ ...message("9"), sender: "dan" });
+    await choose(DAN);
+    answerBoris(message("1"));
+    await settle();
+    expect(host.querySelector("h2")?.textContent).toBe("Dan");
+    expect(host.textContent).toContain("texte 9");
+  });
+
+  it("abandonne la lecture en cours quand on revient à la liste ou qu'on referme", async () => {
+    await click("Conversations");
+    const answer = serveLater();
+    await choose(BORIS);
+    await click("Close messages");
+    answer(message("1"));
+    await settle();
+    await click("Messages");
+    expect(host.querySelector("h2")?.textContent).toBe("Messages");
   });
 
   it("relit le fil à la réouverture : un message reçu entre-temps y est", async () => {
@@ -137,12 +216,13 @@ describe("fenêtre de discussion", () => {
     hidden = true;
     render();
     push(message("2"));
-    await new Promise((resolve) => setTimeout(resolve));
+    await settle();
     expect(markRead).toHaveBeenCalledTimes(1);
 
     hidden = false;
     render();
+    await settle();
     expect(host.textContent).toContain("texte 2");
-    expect(markRead).toHaveBeenCalledTimes(2);
+    expect(lastRead()).toEqual(["2"]);
   });
 });

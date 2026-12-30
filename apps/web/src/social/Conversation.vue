@@ -18,7 +18,14 @@ import {
   type ThreadMessage,
 } from "@occulis/ui";
 import * as profileApi from "../profile/api.js";
-import { merged, nextReaction, withMessage, withReactions } from "../profile/friends/thread.js";
+import {
+  merged,
+  nextReaction,
+  unreadIds,
+  withMessage,
+  withReactions,
+  withRead,
+} from "../profile/friends/thread.js";
 import { messageTime } from "../profile/model.js";
 import * as friends from "./api.js";
 import type { ChatContext } from "./chat-context.js";
@@ -47,9 +54,25 @@ const hasMore = shallowRef(false);
 const error = shallowRef<string | undefined>(undefined);
 const options = shallowRef<ShareOptions | undefined>(undefined);
 
-function markRead() {
+/** Marque lus les messages montrés, et eux seuls : un message manqué doit rester non lu. */
+function markShown() {
   if (props.hidden || props.context.readOnly) return;
-  props.context.markRead(props.friend.id);
+  const seen = unreadIds(thread.value, props.friend.id);
+  if (seen.length === 0) return;
+  thread.value = withRead(thread.value, seen, Date.now());
+  props.context.markRead(props.friend.id, seen);
+}
+
+/** Relit le fil, pour ce que le canal n'a pas pu pousser. Un échec laisse ces messages non lus. */
+async function refresh() {
+  const outcome = await friends.messages(props.friend.id);
+  if (outcome.ok) thread.value = merged(outcome.value.messages, thread.value);
+}
+
+/** La liste d'amis compte plus de non-lus que le fil : l'un est arrivé pendant sa lecture. */
+function missesMessages(): boolean {
+  const known = props.context.friends().find((friend) => friend.id === props.friend.id);
+  return (known?.unread ?? 0) > unreadIds(thread.value, props.friend.id).length;
 }
 
 // Une relecture du fil s'y fond sans perdre ce qui est arrivé entre-temps.
@@ -64,8 +87,11 @@ watch(
 
 // Marquer lu redessine la page hôte : seulement une fois le fil affiché, jamais pendant le
 // rendu de la conversation, que l'hôte est peut-être en train de faire.
-onMounted(markRead);
-watch(() => [props.page, props.hidden], markRead, { flush: "post" });
+onMounted(() => {
+  if (missesMessages()) void refresh();
+  markShown();
+});
+watch([thread, () => props.hidden], markShown, { flush: "post" });
 
 /** Le message appartient-il au fil avec cet ami ? */
 const inThread = (sender: string, recipient: string) =>
@@ -73,14 +99,16 @@ const inThread = (sender: string, recipient: string) =>
 
 const unlisten = props.context.listen((pushed) => {
   if (pushed.kind === "message" && inThread(pushed.message.sender, pushed.message.recipient)) {
-    thread.value = withMessage(thread.value, pushed.message);
-    if (pushed.message.sender === props.friend.id) markRead();
+    // Fondu et non ajouté : un message déjà relu, que la poussée vient de compter non lu,
+    // redevient non lu ici aussi, et sera marqué de nouveau.
+    thread.value = merged([pushed.message], thread.value);
   }
   if (pushed.kind === "reaction" && inThread(pushed.sender, pushed.recipient)) {
     thread.value = withReactions(thread.value, pushed.messageId, pushed.reactions);
   }
 });
 onBeforeUnmount(unlisten);
+onBeforeUnmount(props.context.onOpened(() => void refresh()));
 
 async function loadOlder() {
   const first = thread.value[0];

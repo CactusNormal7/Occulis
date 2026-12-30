@@ -4,12 +4,13 @@ import {
   EMPTY_SOCIAL,
   challenged,
   presenceLabel,
-  readAll,
+  readSome,
   receive,
   relationTo,
   socialMessage,
   unreadTotal,
   withOverview,
+  withUnread,
 } from "./model.js";
 
 function friend(id: string, change: Partial<Friend> = {}): Friend {
@@ -68,7 +69,14 @@ describe("état social", () => {
       message: { ...message, sender: "me", recipient: "bob" },
     });
     expect(unreadTotal(sent.state)).toBe(1);
-    expect(unreadTotal(readAll(sent.state, "bob"))).toBe(0);
+    expect(unreadTotal(readSome(sent.state, "bob", 1))).toBe(0);
+  });
+
+  it("ne baisse le compteur que des messages lus, puis suit le serveur", () => {
+    const state = withOverview(EMPTY_SOCIAL, overview([friend("bob", { unread: 3 })]));
+    expect(unreadTotal(readSome(state, "bob", 2))).toBe(1);
+    expect(unreadTotal(readSome(state, "bob", 9))).toBe(0);
+    expect(unreadTotal(withUnread(state, "bob", 2))).toBe(2);
   });
 
   it("demande une relecture quand une relation change", () => {

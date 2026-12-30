@@ -23,6 +23,24 @@ export function merged(
   return [...byId.values()].sort((a, b) => a.createdAt - b.createdAt);
 }
 
+/** Les messages reçus de cet ami que le fil sait non lus. */
+export function unreadIds(current: readonly ChatMessage[], friendId: string): readonly string[] {
+  return current
+    .filter((message) => message.sender === friendId && message.readAt === null)
+    .map((message) => message.id);
+}
+
+/** Le fil, ces messages-là marqués lus : ils ne seront pas annoncés deux fois. */
+export function withRead(
+  current: readonly ChatMessage[],
+  messageIds: readonly string[],
+  readAt: number,
+): readonly ChatMessage[] {
+  return current.map((message) =>
+    messageIds.includes(message.id) ? { ...message, readAt } : message,
+  );
+}
+
 /** Les réactions d'un message du fil ont changé ; un message inconnu laisse le fil tel quel. */
 export function withReactions(
   current: readonly ChatMessage[],

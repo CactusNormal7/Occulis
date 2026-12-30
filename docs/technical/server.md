@@ -962,7 +962,7 @@ _l'autre_ joueur ; chaque requête de `social/queries.ts` reprend celui de la se
 | `/api/friends/:id/messages?before=`             | `GET`             | `listMessages()`                                            | `ChatPage` — 50 messages, du plus ancien au plus récent, `hasMore` ; chacun avec son partage relu (`share`) et ses réactions                             |
 | `/api/friends/:id/messages`                     | `POST`            | `checkOutgoing()`, `shareAllowed()`, puis `insertMessage()` | `ChatMessage` ; `{ body?, share? }`, 400 `MESSAGE_EMPTY` / `MESSAGE_TOO_LONG` / `BAD_SHARE`, 404 `SHARE_UNAVAILABLE`, 429 `RATE_LIMITED`                 |
 | `/api/friends/:id/messages/:messageId/reaction` | `PUT` / `DELETE`  | `setReaction()`                                             | `ChatMessage` aux réactions à jour ; `PUT { reaction }` pose ou remplace, `DELETE` retire ; 400 `BAD_REACTION`, 404 hors du fil des deux amis            |
-| `/api/friends/:id/messages/read`                | `POST`            | `markRead()`                                                | `{ read: n }`                                                                                                                                            |
+| `/api/friends/:id/messages/read`                | `POST`            | `markRead()`                                                | `MessagesRead` ; `{ messageIds }`, 400 `BAD_MESSAGES`                                                                                                    |
 | `/api/friends/:id/challenge`                    | `POST` / `DELETE` | `SocialDO` de l'appelant                                    | Lancer (409 `GAME_CLOSED` sans le jeu ouvert, 409 `IN_MATCH` si l'un des deux est en partie) / retirer un défi                                           |
 | `/api/friends/:id/challenge/accept`, `/decline` | `POST`            | `SocialDO` de l'ami                                         | Accepter (`{ matchId }`, 404 `NO_CHALLENGE`, 409 `IN_MATCH`) / refuser                                                                                   |
 
@@ -989,12 +989,18 @@ Points de fonctionnement :
 - **Un message peut partager** (`share`) un replay ou la partie en cours **de l'expéditeur**,
   ou la fiche d'un joueur ; un partage seul part sans texte (`checkOutgoing()`) et compte
   dans le débit comme un message. `shareAllowed()` exige une partie à soi (finie pour un
-  replay, en cours sinon), ou un joueur avec compte qui ne vous a pas bloqué — même refus
+  replay, en cours sinon — et jamais à son propre adversaire, qui ne pourrait pas la
+  regarder), ou un joueur avec compte qui ne vous a pas bloqué — même refus
   `SHARE_UNAVAILABLE` qu'un inconnu, pour ne pas trahir le blocage ; ni soi ni l'ami ne se
   présentent (`BAD_SHARE`, dans `checkOutgoing()`). **Seule la référence est écrite** (`share_kind`, `share_ref`) :
   adversaire, résultat, fin de partie, réglage des spectateurs et pseudo sont relus à chaque
   lecture (`MESSAGE_SELECT`, `sharedItemOf()`), et ce qui n'existe plus se lit `gone` ;
   un adversaire sans profil se lit `null`, que le client met en mots.
+- **Un message n'est marqué lu que s'il a été affiché** : `/messages/read` reçoit la liste
+  des messages montrés (`{ messageIds }`), jamais « tout le fil ». Un message que l'écran a
+  manqué (canal coupé, arrivé pendant la lecture du fil) reste ainsi non lu, même si un plus
+  récent est lu. Seuls comptent les messages reçus de cet ami ; la réponse rend ce qu'il
+  reste de non lus de lui, que le compteur du client reprend.
 - **Une réaction par joueur et par message**, dans la palette fixe `REACTIONS`
   (`@occulis/protocol`) ; seuls les deux amis du fil réagissent (`setReaction()` vérifie le
   fil dans l'écriture même). Une réaction ne compte pas comme un non-lu et n'est pas bornée
@@ -1047,7 +1053,8 @@ règle de jeu (elle vit dans `@occulis/core`), aucun transport (il vit dans chaq
 
 ```ts
 // 11 : `step: "climb"` sur les déplacements de `legalActions`
-// 12 : réactions et partages dans les messages privés (`ChatMessage`, poussée `reaction`)
+// 12 : réactions et partages dans les messages privés (`ChatMessage`, poussée `reaction`),
+//      messages marqués lus un par un (`MessagesRead`)
 const PROTOCOL_VERSION = 12;
 
 type ClientMessage =

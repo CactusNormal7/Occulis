@@ -40,7 +40,7 @@ export function checkMessage(raw: unknown): MessageCheck {
   return { ok: true, body };
 }
 
-/** Un identifiant venu du client : celui d'une partie ou d'un joueur. */
+/** Un identifiant venu du client : celui d'une partie, d'un joueur ou d'un message. */
 const ID = /^[\w-]{1,64}$/u;
 
 /**
@@ -55,6 +55,16 @@ export function readShare(raw: unknown): ShareRequest | undefined {
   if (kind === "player" && typeof playerId === "string" && ID.test(playerId))
     return { kind, playerId };
   return undefined;
+}
+
+/**
+ * Les messages que le lecteur dit avoir vus : un par un, et non « tout le fil », car un
+ * message que son écran a manqué doit rester non lu. `undefined` si la liste est mal formée.
+ */
+export function readMessageIds(raw: unknown): readonly string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const ids: readonly unknown[] = raw;
+  return ids.every((id): id is string => typeof id === "string" && ID.test(id)) ? ids : undefined;
 }
 
 export type OutgoingCheck =

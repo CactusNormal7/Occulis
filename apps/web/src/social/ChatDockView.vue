@@ -53,24 +53,39 @@ const launcherLabel = computed(() =>
   props.unread > 0 ? text.value.dock.openUnread(props.unread) : text.value.dock.open,
 );
 
-/** Lit le fil, puis le montre ; un échec se dit au-dessus de la liste des amis. */
-async function openConversation(friend: Friend) {
+/** La dernière lecture demandée : ouvrir un autre fil, revenir ou refermer l'abandonne. */
+let latestRequest = 0;
+
+/**
+ * Lit le fil, puis le montre ; un échec se dit au-dessus de la liste des amis. Rend faux si
+ * la lecture a été abandonnée entre-temps : sa réponse n'est alors pas montrée.
+ */
+async function openConversation(friend: Friend): Promise<boolean> {
+  const request = ++latestRequest;
   const outcome = await loadCache.request(R.chat(friend.id), { force: true });
+  if (request !== latestRequest) return false;
   if (!outcome.ok) {
     error.value = outcome.message;
     active.value = undefined;
-    return;
+    return true;
   }
   error.value = undefined;
   active.value = { friend, page: outcome.value };
+  return true;
+}
+
+function backToList() {
+  latestRequest += 1;
+  active.value = undefined;
 }
 
 async function toggle() {
   if (open.value) {
+    latestRequest += 1;
     open.value = false;
     return;
   }
-  if (activeFriend.value !== undefined) await openConversation(activeFriend.value);
+  if (activeFriend.value !== undefined && !(await openConversation(activeFriend.value))) return;
   open.value = true;
 }
 </script>
@@ -86,7 +101,7 @@ async function toggle() {
     @toggle="toggle"
   >
     <template v-if="activeFriend !== undefined" #head>
-      <IconButton icon="previous" :label="text.dock.back" @click="active = undefined" />
+      <IconButton icon="previous" :label="text.dock.back" @click="backToList" />
     </template>
 
     <Conversation

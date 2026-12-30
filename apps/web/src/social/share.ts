@@ -27,7 +27,8 @@ export interface ShareOptions {
 
 /**
  * Ses parties finies (la page la plus récente de son historique), sa partie en cours, et
- * ses autres amis — jamais celui à qui l'on écrit, qui connaît déjà sa propre fiche.
+ * ses autres amis — jamais celui à qui l'on écrit, qui connaît déjà sa propre fiche, ni la
+ * partie en cours si c'est lui l'adversaire : il ne pourrait pas la regarder.
  */
 export function shareOptions(
   matches: readonly MeMatchSummary[],
@@ -43,14 +44,15 @@ export function shareOptions(
       name: match.opponent,
       result: match.result,
     }));
+  const ongoing = matches.find((match) => match.id === current?.matchId);
   const live =
-    current === null
+    current === null || ongoing?.opponentId === friendId
       ? []
       : [
           {
             key: `live:${current.matchId}`,
             request: { kind: "live", matchId: current.matchId } as const,
-            name: matches.find((match) => match.id === current.matchId)?.opponent,
+            name: ongoing?.opponent,
           },
         ];
   const player = friends

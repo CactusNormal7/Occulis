@@ -8,6 +8,7 @@ import {
   type FriendsOverview,
   type LiveMatch,
   type MessageReaction,
+  type MessagesRead,
   type PlayerSearchResult,
   type Reaction,
   type ShareRequest,
@@ -546,13 +547,14 @@ async function readMessage(
 
 /**
  * Le partage est-il permis ? Une partie doit être **la sienne** — finie pour un replay, en
- * cours pour une partie à regarder ; un joueur doit avoir un compte et ne pas avoir bloqué
- * l'expéditeur, qui ne doit pas apprendre par là qu'il a été bloqué : le refus est le même
- * que pour un joueur inconnu.
+ * cours pour une partie à regarder, que son adversaire ne peut pas regarder ; un joueur doit
+ * avoir un compte et ne pas avoir bloqué l'expéditeur, qui ne doit pas apprendre par là
+ * qu'il a été bloqué : le refus est le même que pour un joueur inconnu.
  */
 export async function shareAllowed(
   db: D1Database,
   self: string,
+  recipient: string,
   share: ShareRequest,
 ): Promise<boolean> {
   if (share.kind === "player") {
@@ -567,13 +569,16 @@ export async function shareAllowed(
       .first<{ yes: number }>();
     return row !== null;
   }
-  const finished = share.kind === "replay" ? "IS NOT NULL" : "IS NULL";
   const row = await db
     .prepare(
       `SELECT 1 AS yes FROM matches
-       WHERE id = ?1 AND (player_a = ?2 OR player_b = ?2) AND finished_at ${finished}`,
+       WHERE id = ?1 AND (player_a = ?2 OR player_b = ?2)
+         AND CASE ?4
+           WHEN 'replay' THEN finished_at IS NOT NULL
+           ELSE finished_at IS NULL AND player_a IS NOT ?3 AND player_b IS NOT ?3
+         END`,
     )
-    .bind(share.matchId, self)
+    .bind(share.matchId, self, recipient, share.kind)
     .first<{ yes: number }>();
   return row !== null;
 }
@@ -649,19 +654,32 @@ export async function setReaction(
   return readMessage(db, self, friend, messageId);
 }
 
+/**
+ * Marque lus ces messages-là, parmi ceux reçus de cet ami, et rend ce qu'il reste de non lus
+ * de lui : c'est ce compte qui fait foi à l'écran.
+ */
 export async function markRead(
   db: D1Database,
   self: string,
   friend: string,
+  messageIds: readonly string[],
   now: number,
-): Promise<number> {
-  const result = await db
-    .prepare(
-      "UPDATE messages SET read_at = ? WHERE sender = ? AND recipient = ? AND read_at IS NULL",
-    )
-    .bind(now, friend, self)
-    .run();
-  return result.meta.changes;
+): Promise<MessagesRead> {
+  const [marked, left] = await db.batch<{ unread: number }>([
+    db
+      .prepare(
+        `UPDATE messages SET read_at = ?1
+         WHERE sender = ?2 AND recipient = ?3 AND read_at IS NULL
+           AND id IN (SELECT value FROM json_each(?4))`,
+      )
+      .bind(now, friend, self, JSON.stringify(messageIds)),
+    db
+      .prepare(
+        "SELECT COUNT(*) AS unread FROM messages WHERE sender = ? AND recipient = ? AND read_at IS NULL",
+      )
+      .bind(friend, self),
+  ]);
+  return { read: marked?.meta.changes ?? 0, unread: left?.results[0]?.unread ?? 0 };
 }
 
 /** Ce que la garde du spectateur doit savoir d'une partie (`decideWatch`). */

@@ -283,9 +283,27 @@ describe("amis : messages", () => {
     const page = await json<ChatPage>(await get(`/api/friends/${anne.id}/messages`, boris.cookie));
     expect(page.messages.map((message) => message.body)).toEqual(["salut"]);
 
-    expect(
-      await json(await call("POST", `/api/friends/${anne.id}/messages/read`, boris.cookie)),
-    ).toEqual({ read: 1 });
+    // Seuls les messages nommés sont marqués lus : celui que l'écran a manqué reste compté.
+    const later = await json<ChatMessage>(
+      await call("POST", `/api/friends/${boris.id}/messages`, anne.cookie, { body: "encore" }),
+    );
+    const read = (cookie: string, friend: string, messageIds?: string[]) =>
+      call("POST", `/api/friends/${friend}/messages/read`, cookie, { messageIds });
+    expect((await read(boris.cookie, anne.id)).status).toBe(400);
+    expect(await json(await read(anne.cookie, boris.id, [later.id]))).toEqual({
+      read: 0,
+      unread: 0,
+    });
+    expect(await json(await read(boris.cookie, anne.id, [later.id]))).toEqual({
+      read: 1,
+      unread: 1,
+    });
+    const half = await json<ChatPage>(await get(`/api/friends/${anne.id}/messages`, boris.cookie));
+    expect(half.messages.map((message) => message.readAt === null)).toEqual([true, false]);
+    expect(await json(await read(boris.cookie, anne.id, [sent.id, later.id]))).toEqual({
+      read: 1,
+      unread: 0,
+    });
     expect(
       (await json<FriendsOverview>(await get("/api/friends", boris.cookie))).friends[0]?.unread,
     ).toBe(0);
@@ -358,6 +376,9 @@ describe("amis : messages", () => {
     const theirs = await startTestMatch(boris.id, chloe.id);
     expect((await send({ kind: "live", matchId: theirs.matchId })).status).toBe(404);
     expect((await send({ kind: "live" }, "regarde")).status).toBe(400);
+    // Ni à son propre adversaire, qui ne pourrait pas la regarder.
+    const together = await startTestMatch(anne.id, boris.id);
+    expect((await send({ kind: "live", matchId: together.matchId })).status).toBe(404);
 
     await env.DB.prepare("UPDATE matches SET finished_at = ?, outcome = ? WHERE id = ?")
       .bind(

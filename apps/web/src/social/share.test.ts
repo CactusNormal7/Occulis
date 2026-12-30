@@ -54,6 +54,11 @@ describe("shareOptions", () => {
     expect(shareOptions([], current, [], "bob").live[0]?.name).toBeUndefined();
   });
 
+  it("ne propose pas sa partie en cours à son propre adversaire", () => {
+    const current = { matchId: "live", player: "A", seat: "s" } as const;
+    expect(shareOptions([match("live", null)], current, [], "chloe").live).toEqual([]);
+  });
+
   it("ne propose rien de vivant sans partie en cours", () => {
     expect(shareOptions([], null, [], "bob").live).toEqual([]);
   });

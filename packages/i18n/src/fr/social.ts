@@ -90,7 +90,7 @@ export const social: Messages["social"] = {
     shareConfirm: "Partager",
     shareKinds: { replay: "Replay", live: "Partie en cours", player: "Joueur" },
     shareNoReplay: "Aucune partie terminée à partager pour l'instant.",
-    shareNoLive: "Vous n'avez pas de partie en cours.",
+    shareNoLive: "Aucune partie en cours à partager.",
     shareNoPlayer: "Aucun autre ami à présenter.",
     shareReplayOption: (opponent, result) => `contre ${opponent} · ${result}`,
     shareLiveOption: (opponent) => `Votre partie contre ${opponent}`,

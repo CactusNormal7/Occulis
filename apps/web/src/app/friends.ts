@@ -1,3 +1,4 @@
+import { shallowRef } from "vue";
 import type { PlayerId } from "@occulis/core";
 import type { Challenge, Friend, SocialServerMessage } from "@occulis/protocol";
 import { loadCache } from "../load/cache.js";
@@ -10,11 +11,12 @@ import {
   EMPTY_SOCIAL,
   type SocialState,
   challenged,
-  readAll,
+  readSome,
   receive,
   relationTo,
   unreadTotal,
   withOverview,
+  withUnread,
 } from "../social/model.js";
 import type { FlowEvent, Stage } from "../ui/flow.js";
 import type { ChatDockIsland } from "./islands.js";
@@ -50,12 +52,14 @@ export interface FriendsEffects {
  */
 export class Friends {
   private channel: SocialChannel | undefined;
-  private state: SocialState = EMPTY_SOCIAL;
+  /** Réactif : ce qu'une conversation ouverte en lit (la relation à un joueur) suit seul. */
+  private readonly stateRef = shallowRef<SocialState>(EMPTY_SOCIAL);
   /** L'ami défié, tant que sa réponse est attendue. */
   private challengedFriend: string | undefined;
   private readonly panel: FriendsPanel;
   /** Les conversations ouvertes, abonnées aux poussées du canal. */
   private readonly listeners = new Set<(message: SocialServerMessage) => void>();
+  private readonly openedListeners = new Set<() => void>();
   private readonly chatContext: ChatContext;
 
   constructor(
@@ -70,6 +74,14 @@ export class Friends {
       onDecline: (challenge) => void friendsApi.declineChallenge(challenge.from.id),
     });
     this.chatContext = this.createChatContext();
+  }
+
+  private get state(): SocialState {
+    return this.stateRef.value;
+  }
+
+  private set state(next: SocialState) {
+    this.stateRef.value = next;
   }
 
   /** La fenêtre de discussion, tant que le canal social est ouvert et la liste lue. */
@@ -94,10 +106,18 @@ export class Friends {
         this.listeners.add(listener);
         return () => this.listeners.delete(listener);
       },
-      markRead: (friendId) => {
-        void friendsApi.markRead(friendId);
-        this.state = readAll(this.state, friendId);
+      onOpened: (listener) => {
+        this.openedListeners.add(listener);
+        return () => this.openedListeners.delete(listener);
+      },
+      markRead: (friendId, messageIds) => {
+        this.state = readSome(this.state, friendId, messageIds.length);
         this.render();
+        void friendsApi.markRead(friendId, messageIds).then((outcome) => {
+          if (!outcome.ok) return;
+          this.state = withUnread(this.state, friendId, outcome.value.unread);
+          this.render();
+        });
       },
       relation: (playerId) => relationTo(this.state, playerId),
       friends: () => this.state.overview?.friends ?? [],
@@ -152,9 +172,15 @@ export class Friends {
       "game",
       (message) => this.onMessage(message),
       (status) => {
-        if (status === "open") void this.reload();
+        if (status === "open") void this.onOpened();
       },
     );
+  }
+
+  /** La liste d'abord : ses non-lus disent à une conversation ce qu'elle a manqué. */
+  private async onOpened(): Promise<void> {
+    await this.reload();
+    for (const listener of this.openedListeners) listener();
   }
 
   private shut(): void {

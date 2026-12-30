@@ -89,7 +89,7 @@ export const social = {
     shareConfirm: "Share",
     shareKinds: { replay: "Replay", live: "Live match", player: "Player" },
     shareNoReplay: "No finished match to share yet.",
-    shareNoLive: "You have no match in progress.",
+    shareNoLive: "No match in progress to share.",
     shareNoPlayer: "No other friend to introduce.",
     shareReplayOption: (opponent: string, result: string) => `vs ${opponent} · ${result}`,
     shareLiveOption: (opponent: string) => `Your match vs ${opponent}`,

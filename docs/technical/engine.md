@@ -224,7 +224,11 @@ conversation le relit de même : repliée, elle n'écoute plus le canal. Si cett
 échoue, la fenêtre montre la liste des amis et le refus. Le partage lit lui aussi ses choix
 au clic, puis ouvre sa fenêtre complète. **Un message n'est marqué lu que s'il est à
 l'écran** : masquée par une partie (`hidden`), la conversation reçoit les messages sans rien
-marquer, et marque le fil lu quand elle reparaît. Une conversation ne lit pas l'état social
+marquer, et les marque lus quand elle reparaît. Elle nomme les messages vus
+(`unreadIds()`), et relit son fil quand elle a pu en manquer : à chaque (ré)ouverture du
+canal (`ChatContext.onOpened`), et à son montage si la liste d'amis compte plus de non-lus
+qu'elle. Dans la fenêtre, seule la dernière lecture demandée est montrée : ouvrir un autre
+fil, revenir à la liste ou refermer abandonne la précédente. Une conversation ne lit pas l'état social
 elle-même : la page lui passe un `ChatContext` (`social/chat-context.ts`) — écoute du canal,
 lecture, relation à un joueur, demande en ami, et, dans le jeu seulement, regarder une partie. La liste d'amis du profil (`provideSocial()`,
 `profile/social.ts`) part de la valeur du cache — la page l'a attendue avant de paraître
@@ -918,7 +922,7 @@ paraît en une fois, barre du haut comprise (« Chargement et premier rendu »).
   son camp et le point de vue fixé sur lui.
 - **Amis** : `provideSocial()` (`social.ts`) ouvre le canal social (`surface=profile`) et
   tient l'état social, partagé par l'onglet et le compteur de non-lus de la barre du haut.
-  Ouvrir un fil le marque lu (`/messages/read`), sauf sous usurpation. **Ajouter** un
+  Voir un message le marque lu (`/messages/read`), sauf sous usurpation. **Ajouter** un
   adversaire se fait aussi depuis « Mes parties » (`opponentId`). Le réglage
   **Spectateurs** (carte « Amis » du compte) ouvre ou ferme ses parties aux amis.
 - **Pendant une usurpation**, un bandeau signale la lecture seule, aucun réglage n'a de

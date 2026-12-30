@@ -5,6 +5,7 @@ import type {
   FriendsOverview,
   MeMatchDetail,
   MeMatchPage,
+  MessagesRead,
   PlayerSearchResult,
   Reaction,
   Relation,
@@ -83,8 +84,9 @@ export const react = (playerId: string, messageId: string, reaction: Reaction | 
     : write<ChatMessage>("PUT", `/api/friends/${id(playerId)}/messages/${id(messageId)}/reaction`, {
         reaction,
       });
-export const markRead = (playerId: string) =>
-  write<{ read: number }>("POST", `/api/friends/${id(playerId)}/messages/read`);
+/** Marque lus ces messages-là : ceux que l'écran a montrés, jamais le fil entier. */
+export const markRead = (playerId: string, messageIds: readonly string[]) =>
+  write<MessagesRead>("POST", `/api/friends/${id(playerId)}/messages/read`, { messageIds });
 
 export const challenge = (playerId: string) =>
   write("POST", `/api/friends/${id(playerId)}/challenge`);

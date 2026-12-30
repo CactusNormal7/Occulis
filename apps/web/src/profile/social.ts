@@ -15,10 +15,11 @@ import * as friendsApi from "../social/api.js";
 import type { ChatContext } from "../social/chat-context.js";
 import {
   EMPTY_SOCIAL,
-  readAll,
+  readSome,
   receive,
   relationTo,
   withOverview,
+  withUnread,
   type SocialState,
 } from "../social/model.js";
 import * as R from "./resources.js";
@@ -35,6 +36,8 @@ export interface Social {
   readonly update: (change: (state: SocialState) => SocialState) => void;
   /** S'abonne aux poussées du canal social ; rend de quoi se désabonner. */
   readonly listen: (listener: (message: SocialServerMessage) => void) => () => void;
+  /** S'abonne aux (ré)ouvertures du canal, la liste une fois relue. */
+  readonly onOpened: (listener: () => void) => () => void;
 }
 
 const SOCIAL_KEY: InjectionKey<Social> = Symbol("profile-social");
@@ -52,11 +55,17 @@ export function provideSocial(enabled: () => boolean): Social {
   const known = loadCache.value<FriendsOverview>(R.friendsOverview.key);
   const state = shallowRef(known === undefined ? EMPTY_SOCIAL : withOverview(EMPTY_SOCIAL, known));
   const listeners = new Set<(message: SocialServerMessage) => void>();
+  const openedListeners = new Set<() => void>();
 
-  function reload() {
-    void loadCache.request(R.friendsOverview, { force: true }).then((outcome) => {
-      if (outcome.ok) state.value = withOverview(state.value, outcome.value);
-    });
+  async function reload() {
+    const outcome = await loadCache.request(R.friendsOverview, { force: true });
+    if (outcome.ok) state.value = withOverview(state.value, outcome.value);
+  }
+
+  // La liste d'abord : ses non-lus disent à une conversation ce qu'elle a manqué.
+  async function onOpened() {
+    await reload();
+    for (const listener of openedListeners) listener();
   }
 
   function announce(message: SocialServerMessage) {
@@ -69,7 +78,7 @@ export function provideSocial(enabled: () => boolean): Social {
   function onPush(message: SocialServerMessage) {
     const next = receive(state.value, message);
     state.value = next.state;
-    if (next.stale) reload();
+    if (next.stale) void reload();
     announce(message);
     for (const listener of listeners) listener(message);
   }
@@ -81,7 +90,7 @@ export function provideSocial(enabled: () => boolean): Social {
     (open, _previous, onCleanup) => {
       if (!open) return;
       const channel = openSocial("profile", onPush, (status) => {
-        if (status === "open") reload();
+        if (status === "open") void onOpened();
       });
       onCleanup(() => channel.close());
     },
@@ -90,13 +99,17 @@ export function provideSocial(enabled: () => boolean): Social {
 
   const social: Social = {
     state,
-    reload,
+    reload: () => void reload(),
     update: (change) => {
       state.value = change(state.value);
     },
     listen: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+    onOpened: (listener) => {
+      openedListeners.add(listener);
+      return () => openedListeners.delete(listener);
     },
   };
   provide(SOCIAL_KEY, social);
@@ -138,9 +151,13 @@ export function chatContextOf(social: Social, readOnly: () => boolean): ChatCont
       return readOnly();
     },
     listen: social.listen,
-    markRead: (friendId) => {
-      void friendsApi.markRead(friendId);
-      social.update((current) => readAll(current, friendId));
+    onOpened: social.onOpened,
+    markRead: (friendId, messageIds) => {
+      social.update((current) => readSome(current, friendId, messageIds.length));
+      void friendsApi.markRead(friendId, messageIds).then((outcome) => {
+        if (outcome.ok)
+          social.update((current) => withUnread(current, friendId, outcome.value.unread));
+      });
     },
     relation: (playerId) => relationTo(social.state.value, playerId),
     friends: () => social.state.value.overview?.friends ?? [],

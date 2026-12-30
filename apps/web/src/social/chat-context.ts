@@ -12,10 +12,15 @@ export interface ChatContext {
   /** S'abonne aux poussées du canal social ; rend de quoi se désabonner. */
   readonly listen: (listener: (message: SocialServerMessage) => void) => () => void;
   /**
-   * Les messages de cet ami viennent d'être lus. La page se redessine aussitôt : ne jamais
+   * Le canal vient de s'ouvrir, ou de se rouvrir : ce qu'il a poussé entre-temps est perdu,
+   * et la liste d'amis vient d'être relue. Rend de quoi se désabonner.
+   */
+  readonly onOpened: (listener: () => void) => () => void;
+  /**
+   * Ces messages de cet ami viennent d'être vus. La page se redessine aussitôt : ne jamais
    * l'appeler pendant un rendu.
    */
-  readonly markRead: (friendId: string) => void;
+  readonly markRead: (friendId: string, messageIds: readonly string[]) => void;
   /** Ce qu'est un joueur pour le lecteur, d'après sa liste d'amis. */
   readonly relation: (playerId: string) => Relation | undefined;
   readonly friends: () => readonly Friend[];
