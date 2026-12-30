@@ -1,5 +1,6 @@
 import {
   type Action,
+  type LegalAction,
   type ActionError,
   type Board,
   type Coord,
@@ -68,7 +69,7 @@ export class OnlineMatch {
    * réelle. C'est ce que l'interface doit proposer — le client ne saurait pas les
    * recalculer, il ne voit qu'un camp.
    */
-  get legalActions(): readonly Action[] {
+  get legalActions(): readonly LegalAction[] {
     return this.view.legalActions;
   }
 

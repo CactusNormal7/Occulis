@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { LegalAction } from "@occulis/core";
 import {
   parseAction,
   parseClientMessage,
@@ -18,6 +19,11 @@ describe("parseAction", () => {
     });
     expect(action).toEqual({ kind: "move", pieceId: "a-4", to: { x: 1, y: 5 } });
     expect(JSON.stringify(action)).toBe('{"kind":"move","pieceId":"a-4","to":{"x":1,"y":5}}');
+  });
+
+  it("retire `step` d'un coup légal renvoyé tel quel : le serveur l'écrirait au log", () => {
+    const climb: LegalAction = { kind: "move", pieceId: "a-4", to: { x: 1, y: 5 }, step: "climb" };
+    expect(parseAction(climb)).toStrictEqual({ kind: "move", pieceId: "a-4", to: { x: 1, y: 5 } });
   });
 
   it("refuse des coordonnées qui ne sont pas des entiers", () => {
