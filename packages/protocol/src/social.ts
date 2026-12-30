@@ -104,7 +104,8 @@ export type SharedItem =
       readonly kind: "replay";
       readonly matchId: string;
       readonly owner: string;
-      readonly opponent: string;
+      /** `null` quand le profil de l'adversaire est introuvable : le client le met en mots. */
+      readonly opponent: string | null;
       readonly scenario: string;
       /** Du point de vue de l'expéditeur. */
       readonly result: MeResult;
@@ -115,7 +116,7 @@ export type SharedItem =
       readonly owner: string;
       /** Le camp de l'expéditeur : c'est sa vue qu'un spectateur recevra. */
       readonly side: PlayerId;
-      readonly opponent: string;
+      readonly opponent: string | null;
       readonly scenario: string;
       /** Finie depuis le partage : elle ne se regarde plus, elle se rejoue. */
       readonly finished: boolean;

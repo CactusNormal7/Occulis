@@ -991,9 +991,10 @@ Points de fonctionnement :
   dans le débit comme un message. `shareAllowed()` exige une partie à soi (finie pour un
   replay, en cours sinon), ou un joueur avec compte qui ne vous a pas bloqué — même refus
   `SHARE_UNAVAILABLE` qu'un inconnu, pour ne pas trahir le blocage ; ni soi ni l'ami ne se
-  présentent (`BAD_SHARE`). **Seule la référence est écrite** (`share_kind`, `share_ref`) :
+  présentent (`BAD_SHARE`, dans `checkOutgoing()`). **Seule la référence est écrite** (`share_kind`, `share_ref`) :
   adversaire, résultat, fin de partie, réglage des spectateurs et pseudo sont relus à chaque
-  lecture (`MESSAGE_SELECT`, `sharedItemOf()`), et ce qui n'existe plus se lit `gone`.
+  lecture (`MESSAGE_SELECT`, `sharedItemOf()`), et ce qui n'existe plus se lit `gone` ;
+  un adversaire sans profil se lit `null`, que le client met en mots.
 - **Une réaction par joueur et par message**, dans la palette fixe `REACTIONS`
   (`@occulis/protocol`) ; seuls les deux amis du fil réagissent (`setReaction()` vérifie le
   fil dans l'écriture même). Une réaction ne compte pas comme un non-lu et n'est pas bornée
@@ -1045,7 +1046,9 @@ ajout. Le paquet ne contient que des types et la conversion de sérialisation �
 règle de jeu (elle vit dans `@occulis/core`), aucun transport (il vit dans chaque app).
 
 ```ts
-const PROTOCOL_VERSION = 11; // 11 : `step: "climb"` sur les déplacements de `legalActions`
+// 11 : `step: "climb"` sur les déplacements de `legalActions`
+// 12 : réactions et partages dans les messages privés (`ChatMessage`, poussée `reaction`)
+const PROTOCOL_VERSION = 12;
 
 type ClientMessage =
   | { kind: "hello"; protocol: number }

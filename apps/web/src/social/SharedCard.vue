@@ -61,7 +61,7 @@ async function requestFriend() {
   <MessageShare
     v-else-if="item.kind === 'replay'"
     icon="play"
-    :title="text.shared.replay(ownerName, item.opponent)"
+    :title="text.shared.replay(ownerName, item.opponent ?? text.unknownOpponent)"
     :detail="results[item.result]"
   >
     <a :href="sharedReplayHref(item.matchId, item.owner, friend.id)">{{
@@ -72,7 +72,7 @@ async function requestFriend() {
   <MessageShare
     v-else-if="item.kind === 'live'"
     icon="eye"
-    :title="text.shared.live(ownerName, item.opponent)"
+    :title="text.shared.live(ownerName, item.opponent ?? text.unknownOpponent)"
     :detail="
       item.finished
         ? text.shared.finished

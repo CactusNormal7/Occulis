@@ -14,8 +14,8 @@ import type {
 export interface ShareOption {
   readonly key: string;
   readonly request: ShareRequest;
-  /** De quoi le libeller : l'adversaire et le résultat, ou le pseudo présenté. */
-  readonly name: string;
+  /** De quoi le libeller : l'adversaire (absent s'il est introuvable) et le résultat, ou le pseudo présenté. */
+  readonly name: string | undefined;
   readonly result?: MeMatchSummary["result"] | undefined;
 }
 
@@ -50,7 +50,7 @@ export function shareOptions(
           {
             key: `live:${current.matchId}`,
             request: { kind: "live", matchId: current.matchId } as const,
-            name: matches.find((match) => match.id === current.matchId)?.opponent ?? "?",
+            name: matches.find((match) => match.id === current.matchId)?.opponent,
           },
         ];
   const player = friends

@@ -94,6 +94,7 @@ export const social = {
     shareReplayOption: (opponent: string, result: string) => `vs ${opponent} · ${result}`,
     shareLiveOption: (opponent: string) => `Your match vs ${opponent}`,
     you: "You",
+    unknownOpponent: "an unknown player",
     shared: {
       replay: (owner: string, opponent: string) => `Replay · ${owner} vs ${opponent}`,
       openReplay: "Watch the replay",

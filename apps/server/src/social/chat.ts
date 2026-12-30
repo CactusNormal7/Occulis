@@ -64,10 +64,18 @@ export type OutgoingCheck =
 /**
  * Ce qu'un envoi peut porter : du texte, un partage, ou les deux. Un partage seul part
  * sans texte ; un partage mal formé refuse tout l'envoi plutôt que de partir sans lui.
+ * Présenter à un ami sa propre fiche, ou la sienne, ne lui apprend rien : refusé aussi.
  */
-export function checkOutgoing(rawBody: unknown, rawShare: unknown): OutgoingCheck {
+export function checkOutgoing(
+  rawBody: unknown,
+  rawShare: unknown,
+  sender: string,
+  recipient: string,
+): OutgoingCheck {
   const share = rawShare === undefined || rawShare === null ? undefined : readShare(rawShare);
   if (rawShare !== undefined && rawShare !== null && share === undefined)
+    return { ok: false, code: "BAD_SHARE" };
+  if (share?.kind === "player" && (share.playerId === sender || share.playerId === recipient))
     return { ok: false, code: "BAD_SHARE" };
   const blank = rawBody === undefined || (typeof rawBody === "string" && rawBody.trim() === "");
   if (share !== undefined && blank) return { ok: true, body: "", share };

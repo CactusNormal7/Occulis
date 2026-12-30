@@ -183,12 +183,8 @@ export async function handleSocial(
   if (method === "POST") {
     if (rest === "/messages") {
       const { body, share } = (await readBody(request)) as { body?: unknown; share?: unknown };
-      const checked = checkOutgoing(body, share);
+      const checked = checkOutgoing(body, share, self, friend);
       if (!checked.ok) return failure(checked.code);
-      // Présenter à un ami sa propre fiche, ou la sienne, ne lui apprend rien.
-      const shared = checked.share;
-      if (shared?.kind === "player" && (shared.playerId === self || shared.playerId === friend))
-        return failure("BAD_SHARE");
       if (checked.share !== undefined && !(await shareAllowed(db, self, checked.share)))
         return failure("SHARE_UNAVAILABLE");
       const message = await insertMessage(db, self, friend, checked.body, checked.share, now);

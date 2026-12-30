@@ -45,32 +45,39 @@ describe("readShare", () => {
 });
 
 describe("checkOutgoing", () => {
+  const outgoing = (body: unknown, share: unknown) => checkOutgoing(body, share, "anne", "boris");
+
   it("laisse partir un partage sans texte", () => {
-    expect(checkOutgoing(undefined, { kind: "live", matchId: "m" })).toEqual({
+    expect(outgoing(undefined, { kind: "live", matchId: "m" })).toEqual({
       ok: true,
       body: "",
       share: { kind: "live", matchId: "m" },
     });
-    expect(checkOutgoing("  ", { kind: "replay", matchId: "m" }).ok).toBe(true);
+    expect(outgoing("  ", { kind: "replay", matchId: "m" }).ok).toBe(true);
   });
 
   it("garde le texte qui accompagne un partage, borné comme un message", () => {
-    expect(checkOutgoing(" regarde ", { kind: "replay", matchId: "m" })).toEqual({
+    expect(outgoing(" regarde ", { kind: "replay", matchId: "m" })).toEqual({
       ok: true,
       body: "regarde",
       share: { kind: "replay", matchId: "m" },
     });
-    expect(
-      checkOutgoing("x".repeat(MAX_MESSAGE_LENGTH + 1), { kind: "replay", matchId: "m" }),
-    ).toEqual({
+    expect(outgoing("x".repeat(MAX_MESSAGE_LENGTH + 1), { kind: "replay", matchId: "m" })).toEqual({
       ok: false,
       code: "MESSAGE_TOO_LONG",
     });
   });
 
   it("refuse un message vide sans partage, et un partage mal formé", () => {
-    expect(checkOutgoing("", undefined)).toEqual({ ok: false, code: "MESSAGE_EMPTY" });
-    expect(checkOutgoing("salut", { kind: "replay" })).toEqual({ ok: false, code: "BAD_SHARE" });
+    expect(outgoing("", undefined)).toEqual({ ok: false, code: "MESSAGE_EMPTY" });
+    expect(outgoing("salut", { kind: "replay" })).toEqual({ ok: false, code: "BAD_SHARE" });
+  });
+
+  it("refuse de présenter sa propre fiche ou celle du destinataire, pas celle d'un tiers", () => {
+    const player = (playerId: string) => outgoing("salut", { kind: "player", playerId });
+    expect(player("anne")).toEqual({ ok: false, code: "BAD_SHARE" });
+    expect(player("boris")).toEqual({ ok: false, code: "BAD_SHARE" });
+    expect(player("chloe").ok).toBe(true);
   });
 });
 

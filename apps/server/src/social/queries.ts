@@ -448,7 +448,7 @@ function sharedItemOf(row: MessageRow): SharedItem | null {
   const owner = row.sender;
   if (row.player_a !== owner && row.player_b !== owner) return { kind: "gone" };
   const side: PlayerId = row.player_a === owner ? "A" : "B";
-  const opponent = (side === "A" ? row.handle_b : row.handle_a) ?? "";
+  const opponent = side === "A" ? row.handle_b : row.handle_a;
   const scenario = row.scenario ?? "";
   if (row.share_kind === "live") {
     return {

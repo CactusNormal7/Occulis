@@ -58,10 +58,11 @@ const empty = computed(() => {
 });
 
 function labelOf(option: ShareOption): string {
+  const name = option.name ?? text.value.unknownOpponent;
   if (option.request.kind === "replay" && option.result !== undefined)
-    return text.value.shareReplayOption(option.name, messages.value.profile.results[option.result]);
-  if (option.request.kind === "live") return text.value.shareLiveOption(option.name);
-  return option.name;
+    return text.value.shareReplayOption(name, messages.value.profile.results[option.result]);
+  if (option.request.kind === "live") return text.value.shareLiveOption(name);
+  return name;
 }
 
 async function confirm(): Promise<boolean> {

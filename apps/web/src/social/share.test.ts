@@ -49,6 +49,11 @@ describe("shareOptions", () => {
     expect(options.player.map((option) => option.name)).toEqual(["CARLA"]);
   });
 
+  it("laisse sans nom l'adversaire d'une partie en cours absente de l'historique", () => {
+    const current = { matchId: "live", player: "A", seat: "s" } as const;
+    expect(shareOptions([], current, [], "bob").live[0]?.name).toBeUndefined();
+  });
+
   it("ne propose rien de vivant sans partie en cours", () => {
     expect(shareOptions([], null, [], "bob").live).toEqual([]);
   });
