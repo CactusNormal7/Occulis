@@ -40,6 +40,9 @@ const t = computed(() => messages.value.game.hud);
       </dl>
       <p v-if="sheet.reach !== undefined" class="hud-soft">
         <span class="hud-legal">{{ sheet.reach.moves }}</span>
+        <template v-if="sheet.reach.climbs !== undefined">
+          · <span class="hud-climb">{{ sheet.reach.climbs }}</span>
+        </template>
         <template v-if="sheet.reach.captures !== undefined">
           · <span class="hud-threat">{{ sheet.reach.captures }}</span>
         </template>
