@@ -15,6 +15,25 @@ Toute tâche se termine par la **check-list de livraison**
   `graphify explain` ou `graphify path`. La carte est locale, ignorée par Git et se régénère
   avec `graphify update .` après une modification de code lorsque l'outil est disponible.
 
+## Reviews de pull requests
+
+- Toute review de PR faite par Claude Code (`/code-review`, ou demande de relire une PR) est
+  consignée dans l'artefact claude.ai « Project PR »
+  (slug `0a38f1a1-7ca6-4ee3-a24e-5396c434cb15`), une fois la review rendue à l'utilisateur.
+- Écrire avec l'outil `db_write` du connecteur claude-artifacts (le charger avec ToolSearch,
+  `select:mcp__claude-artifacts__db_write`) une opération `set` sur le chemin
+  `reviews/<numéro de PR>-<AAAAMMJJTHHMMZ>` : une review = un document, jamais d'écrasement des
+  reviews précédentes. Champs :
+  - `pr` (nombre), `title`, `url`, `author` (login de l'auteur de la PR), `branch`, `base`,
+    `sha` (commit relu) ;
+  - `verdict` : `approve`, `changes` (au moins une remarque bloquante) ou `comment` ;
+  - `summary` : deux ou trois phrases en français ;
+  - `findings` : liste de `{ severity, file, line, text }`, `severity` valant `bloquant`,
+    `important` ou `mineur` (`[]` si rien) ;
+  - `at` : horodatage ISO 8601 en UTC.
+- Si l'outil n'est pas disponible dans la session, le signaler en une ligne à la fin de la
+  review au lieu de passer l'étape sous silence.
+
 ## Tâches Nota
 
 - À chaque nouvelle tâche demandée, créer une tâche dans la base Nota « Tâches » de l'espace

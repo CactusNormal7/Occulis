@@ -1016,6 +1016,7 @@ interface Selection {
   piece: Piece;
   moves: ReadonlyMap<CoordKey, Coord>; // cases où se rendre
   captures: ReadonlySet<CoordKey>; // parmi elles, celles d'une pièce adverse vue
+  climbs: ReadonlySet<CoordKey>; // parmi elles, celles où le serveur a dit `step: "climb"`
   abilityTargets: ReadonlyMap<CoordKey, Coord>; // cibles de la capacité (piège)
   aiming: boolean; // capacité armée : un clic sur une cible l'exerce
 }
@@ -1198,7 +1199,7 @@ de spectateurs ; il rend l'abandon (`onLeave`) et les boutons de caméra (`onCam
 | `PieceSheet.vue`     | La fiche de la pièce choisie (`describeSheet()`), ou ce qui se fait à la souris ; pour une pièce à capacité, le bouton qui l'arme (`ability`)                             |
 | `MatchJournal.vue`   | Le journal tel que vu (`PlayerView.journal`), dernier coup en clair, coup à venir en pointillés ; `DrawMeter.vue`                                                         |
 | `CameraControls.vue` | Les boutons de caméra → `CameraCommand` → `commandCamera()` (`view/camera.ts`), par `BoardView.command()` ; en tête la bascule de la vue de dessus, qui éteint les autres |
-| `GlowLegend.vue`     | La légende des lueurs, tant qu'une pièce est sélectionnée : sélection, déplacement, prise, piège (`--occ-trap`)                                                           |
+| `GlowLegend.vue`     | La légende des lueurs, tant qu'une pièce est sélectionnée : sélection, déplacement, montée (`--occ-climb`), prise, piège (`--occ-trap`)                                   |
 | `PieceGlyph.vue`     | Le glyphe d'un type en SVG, tiré de `@occulis/board/glyphs` : la forme exacte du plateau                                                                                  |
 | `icons.ts`           | Les icônes en pixels pleins, sur une grille de 8 × 8                                                                                                                      |
 | `hud.css`            | La feuille de l'ATH, **tokens `--occ-*` seulement**                                                                                                                       |
@@ -1373,7 +1374,7 @@ passe. Toutes lisent le thème en vigueur par `look()`.
 | `drawGlyph()`                                                                     | `render/pixi/piece-glyph.ts`   | Colonne de lumière, ombre au sol, halo, glyphe décalé dans le vide puis glyphe (corps du camp, socle d'ombre), qui s'élève et blanchit sous un éclat ; fantôme : trame du glyphe                                                                                                                                                     |
 | `drawObelisk()`                                                                   | `render/pixi/piece-obelisk.ts` | Colonne de lumière, ombre, obélisque à deux faces, halo et œil (qui s'élève et s'illumine) ; fantôme : contour et trame                                                                                                                                                                                                              |
 | `drawBeam()`                                                                      | `render/pixi/piece-paint.ts`   | La colonne de lumière, en bandes d'un pixel qui s'effacent vers le haut                                                                                                                                                                                                                                                              |
-| `drawTileMarks()`                                                                 | `render/pixi/overlay.ts`       | Les marques d'une case, peintes juste après elle dans `world` : destination ou prise (aplat qui respire, gemme qui jaillit, en cascade), case de la pièce sélectionnée, survol (voile et réticule)                                                                                                                                   |
+| `drawTileMarks()`                                                                 | `render/pixi/overlay.ts`       | Les marques d'une case, peintes juste après elle dans `world` : destination (aplat qui respire, gemme qui jaillit, en cascade), **montée** (`look().selection.climb`, même aplat, trait plein, sans gemme), prise (cerné plein), case de la pièce sélectionnée, survol (voile et réticule)                                           |
 | `drawLanding()`                                                                   | `render/pixi/overlay.ts`       | Deux ondes au sol et une couronne d'étincelles                                                                                                                                                                                                                                                                                       |
 | `drawTrapLaying()`, `drawTrapGlimpse()`, `drawTrapAwaiting()`, `drawTrapSpring()` | `render/pixi/trap-fx.ts`       | Pose (sceau qui tombe, éclats qui convergent), geste adverse (deux ondes autour de la pièce), son piège qui attend la pièce en marche, déclenchement (case qui s'embrase, mâchoires dentées, onde, éclats, cicatrice) ; tout est peint au sol dans `world`, juste après la case, et la pièce happée tremble et se dissout par-dessus |
 | `drawSigil()`                                                                     | `render/pixi/ground.ts`        | Trois cercles tracés progressivement (`drawn`), graduations et glyphes, projetés dans le plan du sol                                                                                                                                                                                                                                 |
@@ -1936,10 +1937,6 @@ maquettes continuent de résoudre, la redirection étant transparente pour le na
 
 - **Aucun signal de déconnexion de l'adversaire** : rien ne distingue à l'écran un
   adversaire qui réfléchit d'un adversaire parti.
-- **Aucun marquage des montées.** `MoveOption.kind` distingue `walk` de `climb` — grimper
-  consomme le tour entier — et `STATE.climb` est déjà un token, mais `selectionFor()`
-  filtre `legalActions()`, qui ne porte pas cette distinction. La légende de l'ATH ne
-  parle donc pas de montée.
 - **Aucune animation de prise** : la pièce prise disparaît de la vue suivante sans effet
   propre. La case de prise est cernée, l'échec annoncé dans l'ATH, mais le roi en
   échec n'est pas encore marqué sur le plateau.
