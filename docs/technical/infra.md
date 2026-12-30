@@ -136,6 +136,21 @@ Les vérifications redondantes d'une pull request sont annulées ; **un déploie
 ne l'est pas** — d'où `cancel-in-progress` restreint à `pull_request`. Le job `deploy` porte
 en plus le groupe `deploy-<env>`, partagé avec `deploy` et `migrate` d'`infra.yml`.
 
+## `.github/workflows/infra.yml` — infra manuelle
+
+Déclenché à la main (`workflow_dispatch`) : reprend les actions de `tooling/infra` via
+`tooling/infra/src/ci.ts`. Deux jobs aux conditions `if:` complémentaires, dont un seul
+tourne à chaque déclenchement (`permissions` n'accepte pas d'expression) :
+
+| Job              | Actions                                  | `GITHUB_TOKEN`    |
+| ---------------- | ---------------------------------------- | ----------------- |
+| `infra`          | toutes les autres                        | `contents: read`  |
+| `infra-manifest` | `create-branch-env`, `delete-branch-env` | `contents: write` |
+
+Seul `infra-manifest` committe et pousse le manifeste. Les étapes communes sont écrites une
+fois dans `infra` et reprises par ancres YAML (`&checkout`, puis `*checkout`), qu'`actionlint` lit depuis sa version 1.7.8. Une nouvelle
+action qui pousserait un commit doit être ajoutée aux **deux** conditions.
+
 ---
 
 ## `tooling/infra` — la TUI
