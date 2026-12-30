@@ -490,6 +490,9 @@ export class MatchController {
           onDeploy: (team) => {
             if (this.announcement !== undefined) {
               this.announcement = { ...this.announcement, rejection: undefined };
+              // L'écran doit voir le refus s'effacer : un second refus au texte identique ne
+              // changerait sinon rien pour lui, et il resterait figé sur « envoyé ».
+              this.effects.showIslands();
             }
             this.channel?.deploy(team);
           },

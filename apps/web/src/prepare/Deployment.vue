@@ -21,12 +21,26 @@ import {
   useMessages,
 } from "@occulis/ui";
 import type { DeploymentState } from "../net/session.js";
-import { fromEntries, toEntries, verdict, type TeamDraft } from "../team-builder/model.js";
+import {
+  fromEntries,
+  sameTeam,
+  toEntries,
+  verdict,
+  type TeamDraft,
+} from "../team-builder/model.js";
 import TeamBuilder from "../team-builder/TeamBuilder.vue";
 import CardPlate from "./CardPlate.vue";
 import { useRemaining } from "./clock.js";
 import { DEPLOYMENT_TOTAL_MS } from "./constants.js";
-import { initialTeam, presetTeam, secondsLeft, shouldAutoSend, usablePresets } from "./model.js";
+import {
+  initialTeam,
+  nextSubmission,
+  NOT_SUBMITTED,
+  presetTeam,
+  secondsLeft,
+  shouldAutoSend,
+  usablePresets,
+} from "./model.js";
 
 const props = defineProps<{
   player: PlayerId;
@@ -70,7 +84,7 @@ function startingDraft(): TeamDraft {
 const draft = ref<TeamDraft>(startingDraft());
 /** Le joueur a-t-il touché à l'équipe ? Tant que non, elle suit les presets qui arrivent. */
 const touched = ref(false);
-const sent = ref(false);
+const submission = ref(NOT_SUBMITTED);
 const compact = ref(false);
 const valid = computed(() => verdict(ruleset.value, props.deployment.zone, draft.value).ok);
 
@@ -86,9 +100,17 @@ const status = computed(() => {
   return `${deploy.lead} ${opponentLocked ? deploy.opponentLocked : deploy.opponentPending}`;
 });
 
+/** Prendre une pièce en main ou recevoir les mêmes presets ne change pas l'équipe. */
+function replaceDraft(next: TeamDraft) {
+  if (!sameTeam(draft.value, next)) {
+    submission.value = nextSubmission(submission.value, "team-changed");
+  }
+  draft.value = next;
+}
+
 function edit(next: TeamDraft) {
   touched.value = true;
-  draft.value = next;
+  replaceDraft(next);
 }
 
 function choosePreset(id: string | undefined) {
@@ -98,7 +120,7 @@ function choosePreset(id: string | undefined) {
 }
 
 function send() {
-  sent.value = true;
+  submission.value = nextSubmission(submission.value, "sent");
   emit("deploy", toEntries(draft.value));
 }
 
@@ -108,7 +130,7 @@ function send() {
 watch(
   () => props.presets,
   () => {
-    if (!touched.value) draft.value = startingDraft();
+    if (!touched.value) replaceDraft(startingDraft());
   },
 );
 
@@ -116,13 +138,19 @@ watch(
 watch(
   () => props.rejection,
   (rejection) => {
-    if (rejection !== undefined) sent.value = false;
+    if (rejection !== undefined) submission.value = nextSubmission(submission.value, "rejected");
   },
 );
 
 // À l'échéance, une équipe valide part d'elle-même.
-watch([remaining, valid, locked, sent], () => {
-  if (shouldAutoSend(remaining.value, valid.value, locked.value, sent.value)) send();
+watch([remaining, valid, locked, submission], () => {
+  const due = shouldAutoSend({
+    remaining: remaining.value,
+    valid: valid.value,
+    locked: locked.value,
+    submission: submission.value,
+  });
+  if (due) send();
 });
 
 const compactTimer = setTimeout(() => (compact.value = true), REVEAL_MS);
@@ -164,7 +192,7 @@ onBeforeUnmount(() => clearTimeout(compactTimer));
         <Button
           variant="primary"
           :icon="locked ? undefined : 'shield'"
-          :disabled="locked || sent || !valid"
+          :disabled="locked || submission.sent || !valid"
           @click="send"
         >
           {{ locked ? text.deploy.locked : text.deploy.lock }}
@@ -185,7 +213,7 @@ onBeforeUnmount(() => clearTimeout(compactTimer));
       :zone="deployment.zone"
       :opponent-zone="deployment.opponentZone"
       :default-team="deployment.defaultTeam"
-      :locked="locked || sent"
+      :locked="locked || submission.sent"
       @update:model-value="edit"
     />
     <small v-if="!locked" class="occ-muted">{{ text.deploy.timeoutNote }}</small>
