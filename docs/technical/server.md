@@ -586,10 +586,11 @@ réservé, donc personne ne peut se faire passer pour un compte supprimé. Ses r
 retiendrait sinon, par sa clé étrangère, le profil orphelin que la purge doit effacer.
 
 Le crochet passe **après** la suppression : si celle-ci échoue, le compte garde un profil
-intact. Si c'est l'anonymisation (`anonymizePlayer()`) qui échoue, plus aucun compte ne
-permet de la redemander : le ménage nocturne la relance (`anonymizeAccountlessPlayers()`) sur
-les profils sans compte, créés il y a plus d'un jour et pas encore en `deleted-`, 50 par
-nuit au plus.
+intact. Si c'est l'anonymisation (`anonymizePlayer()`) qui échoue, l'échec est journalisé
+(`anonymize-failed`) sans être propagé : le joueur voit sa suppression aboutir et son cookie
+effacé. Plus aucun compte ne permettant de la redemander, le ménage nocturne la relance
+(`anonymizeAccountlessPlayers()`) sur les profils sans compte, créés il y a plus d'un jour et
+pas encore en `deleted-`, 50 par nuit au plus.
 
 `databaseHooks.account.create.after` envoie un **avis par courrier** quand un fournisseur
 est ajouté à un compte existant depuis plus d'une minute (liaison automatique ou depuis le

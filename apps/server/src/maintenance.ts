@@ -98,15 +98,7 @@ async function anonymizeAccountlessPlayers(db: D1Database, createdBefore: number
     )
     .bind(createdBefore, ANONYMIZED_PER_NIGHT)
     .all<{ id: string }>();
-  for (const { id } of missed.results) {
-    try {
-      await anonymizePlayer(db, id);
-    } catch (cause) {
-      console.error(
-        JSON.stringify({ event: "anonymize-failed", player: id, cause: String(cause) }),
-      );
-    }
-  }
+  for (const { id } of missed.results) await anonymizePlayer(db, id);
 }
 
 /**

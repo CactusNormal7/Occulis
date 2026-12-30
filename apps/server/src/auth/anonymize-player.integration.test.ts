@@ -1,7 +1,15 @@
 import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import worker from "../index.js";
-import { PASSWORD, cookieFrom, post, signUp, startTestMatch, unique } from "../test-helpers.js";
+import {
+  PASSWORD,
+  SESSION_COOKIE,
+  cookieFrom,
+  post,
+  signUp,
+  startTestMatch,
+  unique,
+} from "../test-helpers.js";
 import { anonymousHandle } from "./handle.js";
 
 /**
@@ -118,8 +126,14 @@ describe("anonymisation du profil d'un compte supprimé", () => {
       `CREATE TRIGGER panne BEFORE UPDATE OF handle ON players
        BEGIN SELECT RAISE(ABORT, 'panne'); END`,
     ).run();
-    await deleteOwnAccount(player);
+    const deleted = await deleteOwnAccount(player);
     await env.DB.prepare("DROP TRIGGER panne").run();
+    // Le compte est bien parti : le joueur n'a pas à voir la panne, ni à garder son cookie.
+    expect(deleted.status).toBe(302);
+    const cleared = deleted.headers
+      .getSetCookie()
+      .find((cookie) => cookie.startsWith(`${SESSION_COOKIE}=`));
+    expect(cleared).toMatch(/^[^=]+=;.*max-age=0/i);
     expect(await tracesOf(player)).toMatchObject({ handle: player.handle, accounts: 0 });
 
     await env.DB.prepare("UPDATE players SET created_at = 0 WHERE id = ?")
