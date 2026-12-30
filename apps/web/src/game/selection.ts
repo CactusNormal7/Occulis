@@ -3,6 +3,7 @@ import {
   type Coord,
   type CoordKey,
   type GameState,
+  type LegalAction,
   type Piece,
   coordEquals,
   coordKey,
@@ -27,6 +28,8 @@ export interface Selection {
    * la distingue pas d'une case libre, et le client n'a pas à le deviner.
    */
   readonly captures: ReadonlySet<CoordKey>;
+  /** Parmi les destinations, celles où le coup est une montée (`step: "climb"`). */
+  readonly climbs: ReadonlySet<CoordKey>;
   /** Cases où la pièce peut exercer sa capacité (poser un piège), indexées par leur clé. */
   readonly abilityTargets: ReadonlyMap<CoordKey, Coord>;
   /**
@@ -49,17 +52,21 @@ export type ClickOutcome =
  * proposerait des coups refusés.
  */
 export function selectionFor(
-  legal: readonly Action[],
+  legal: readonly LegalAction[],
   piece: Piece,
   enemies: Iterable<Piece> = [],
 ): Selection {
   const moves = new Map<CoordKey, Coord>();
+  const climbs = new Set<CoordKey>();
   const abilityTargets = new Map<CoordKey, Coord>();
 
   for (const action of legal) {
     if (action.kind === "resign" || action.pieceId !== piece.id) continue;
-    if (action.kind === "move") moves.set(coordKey(action.to), action.to);
-    else abilityTargets.set(coordKey(action.target), action.target);
+    if (action.kind === "move") {
+      const key = coordKey(action.to);
+      moves.set(key, action.to);
+      if (action.step === "climb") climbs.add(key);
+    } else abilityTargets.set(coordKey(action.target), action.target);
   }
 
   const captures = new Set<CoordKey>();
@@ -67,7 +74,7 @@ export function selectionFor(
     const key = coordKey(enemy.coord);
     if (enemy.owner !== piece.owner && moves.has(key)) captures.add(key);
   }
-  return { piece, moves, captures, abilityTargets, aiming: false };
+  return { piece, moves, captures, climbs, abilityTargets, aiming: false };
 }
 
 /**
@@ -84,7 +91,7 @@ export function aimAbility(selection: Selection, aiming: boolean): Selection {
  * Fonction totale et sans effet : l'appelant applique le résultat.
  */
 export function resolveClick(
-  legal: readonly Action[],
+  legal: readonly LegalAction[],
   state: GameState,
   selection: Selection | undefined,
   coord: Coord | undefined,

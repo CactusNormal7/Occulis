@@ -255,7 +255,9 @@ et sont consignés ici pour que le code ne soit pas la seule trace d'une décisi
   - **le compteur de nulle sans prise (7.2) ne paraît qu'à l'approche du seuil**, vingt
     coups avant, en ambre.
 
-  Le plateau n'allume pas de lueur propre aux montées : la légende n'en parle donc pas.
+  Le plateau cerne les montées de leur propre couleur, sans gemme, et la légende les nomme
+  (décision du 2026-12-28, PR #91) : grimper consomme le tour entier, le joueur doit le voir
+  avant de cliquer.
 
 - **Chaque type de pièce a son glyphe** (décision du 2026-11-20) : une petite figure en
   pixels pleins — roi, éclaireur, pion —, la même sur le plateau, au déploiement, au rejeu,

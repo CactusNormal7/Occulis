@@ -1,6 +1,7 @@
 import {
   type Action,
   type ActionError,
+  type LegalAction,
   type ReplayError,
   applyAction,
   legalActions,
@@ -120,7 +121,7 @@ export interface PlayerView {
    * ses pièces. Sans cette liste, l'interface propose des coups que le serveur refuse
    * et en cache qu'il accepterait.
    */
-  readonly legalActions: readonly Action[];
+  readonly legalActions: readonly LegalAction[];
   /**
    * Le roi de ce joueur est en échec. Jamais celui de l'adversaire, qui trahirait sa
    * position ; et calculé sur la position réelle, donc vrai aussi pour une menace que

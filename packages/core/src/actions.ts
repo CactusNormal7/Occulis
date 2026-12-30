@@ -2,6 +2,7 @@ import { trapSprungBy, trapTargets } from "./abilities/trap.js";
 import { type Coord, type CoordKey, coordEquals, coordKey } from "./coord.js";
 import { type Piece, type PieceId, type PlayerId, opponentOf } from "./pieces/index.js";
 import { leavesKingExposed, outcomeOf, project, tickDrawClock } from "./endgame.js";
+import { type MoveKind, type MoveOption } from "./movement.js";
 import { type Result, err, ok } from "./result.js";
 import { type GameState, occupancy, piecesOf } from "./state.js";
 
@@ -29,6 +30,12 @@ export type Action =
 
 export type MoveAction = Extract<Action, { readonly kind: "move" }>;
 export type AbilityAction = Extract<Action, { readonly kind: "ability" }>;
+
+/**
+ * Un coup proposé au joueur : une `Action`, plus la nature du pas pour que l'interface
+ * distingue une montée. `step` ne sert qu'à l'affichage et n'entre jamais dans le log.
+ */
+export type LegalAction = (MoveAction & { readonly step?: MoveKind }) | Exclude<Action, MoveAction>;
 
 export type ActionError =
   | { readonly code: "game-over" }
@@ -69,20 +76,32 @@ function capturableBy(state: GameState, piece: Piece): Set<CoordKey> {
  * C'est le type de la pièce qui répond (`destinationsFrom`, `capturesFrom`) ; rien n'est
  * recalculé ici à partir d'une portée.
  */
+function movementOptionsFor(
+  state: GameState,
+  piece: Piece,
+  occupied: ReadonlySet<CoordKey>,
+): Map<CoordKey, MoveOption> {
+  const type = state.ruleset.typeOf(piece);
+  const others = occupancyWithout(occupied, piece);
+
+  const options = new Map<CoordKey, MoveOption>();
+  for (const option of type.destinationsFrom(state.board, piece.coord, others).values()) {
+    options.set(coordKey(option.coord), option);
+  }
+  const targets = capturableBy(state, piece);
+  for (const option of type.capturesFrom(state.board, piece.coord, others, targets).values()) {
+    options.set(coordKey(option.coord), option);
+  }
+  return options;
+}
+
 function destinationsFor(
   state: GameState,
   piece: Piece,
   occupied: ReadonlySet<CoordKey>,
 ): Map<CoordKey, Coord> {
-  const type = state.ruleset.typeOf(piece);
-  const others = occupancyWithout(occupied, piece);
-
   const destinations = new Map<CoordKey, Coord>();
-  for (const option of type.destinationsFrom(state.board, piece.coord, others).values()) {
-    destinations.set(coordKey(option.coord), option.coord);
-  }
-  const targets = capturableBy(state, piece);
-  for (const option of type.capturesFrom(state.board, piece.coord, others, targets).values()) {
+  for (const option of movementOptionsFor(state, piece, occupied).values()) {
     destinations.set(coordKey(option.coord), option.coord);
   }
   return destinations;
@@ -122,10 +141,11 @@ function candidateActions(
   state: GameState,
   piece: Piece,
   occupied: ReadonlySet<CoordKey>,
-): Action[] {
-  const actions: Action[] = [];
-  for (const to of destinationsFor(state, piece, occupied).values()) {
-    actions.push({ kind: "move", pieceId: piece.id, to });
+): LegalAction[] {
+  const actions: LegalAction[] = [];
+  for (const option of movementOptionsFor(state, piece, occupied).values()) {
+    const move: MoveAction = { kind: "move", pieceId: piece.id, to: option.coord };
+    actions.push(option.kind === "climb" ? { ...move, step: "climb" } : move);
   }
   for (const target of abilityTargetsFor(state, piece, occupied)) {
     actions.push({ kind: "ability", pieceId: piece.id, target });
@@ -138,11 +158,11 @@ function landingOf(piece: Piece, action: MoveAction | AbilityAction): Coord {
   return action.kind === "move" ? action.to : piece.coord;
 }
 
-export function legalActions(state: GameState): Action[] {
+export function legalActions(state: GameState): LegalAction[] {
   if (state.outcome !== null) return [];
 
   const occupied = occupancy(state);
-  const actions: Action[] = [];
+  const actions: LegalAction[] = [];
 
   for (const piece of piecesOf(state, state.activePlayer)) {
     for (const action of candidateActions(state, piece, occupied)) {
@@ -219,6 +239,10 @@ function playMove(state: GameState, action: MoveAction): GameState {
   const trap = trapSprungBy(state.traps, player, action.to);
   const trapped = trap === undefined ? undefined : pieces.get(action.pieceId);
 
+  // Reconstruit champ par champ : TypeScript accepte un `LegalAction` ici, et son `step`
+  // passerait sinon dans le log.
+  const logged: MoveAction = { kind: "move", pieceId: action.pieceId, to: action.to };
+
   const remaining = new Map(pieces);
   if (trapped !== undefined) remaining.delete(trapped.id);
 
@@ -228,7 +252,7 @@ function playMove(state: GameState, action: MoveAction): GameState {
     traps: state.traps.filter((laid) => laid !== trap),
     activePlayer: opponentOf(player),
     turn: state.turn + 1,
-    history: [...state.history, { player, action, captured, trapped }],
+    history: [...state.history, { player, action: logged, captured, trapped }],
   };
   const tookAPiece = captured !== undefined || trapped !== undefined;
   const kingTrapped = trapped !== undefined && state.ruleset.typeOf(trapped).isCommander;
