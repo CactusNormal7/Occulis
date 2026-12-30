@@ -18,11 +18,12 @@ import { useHashRoute } from "../load/hash-route.js";
 import { useLoad, usePending } from "../load/use-load.js";
 import { chooseLocale } from "../locale/browser.js";
 import { ROUTE_PATHS } from "../net/auth.js";
+import ChatDockView from "../social/ChatDockView.vue";
 import { unreadTotal } from "../social/model.js";
 import { parseProfileRoute, profileHash, screenOf, skeletonOf, tabOf } from "./model.js";
 import ProfileScreen from "./ProfileScreen.vue";
 import * as R from "./resources.js";
-import { provideSocial } from "./social.js";
+import { chatContextOf, provideSocial } from "./social.js";
 
 const locale = defineModel<Locale>("locale", { required: true });
 
@@ -39,6 +40,7 @@ if (verified.value) await useLoad(() => R.friendsOverview);
 
 // Sous emprunt, le serveur refuse le canal social : ne pas l'ouvrir pour rien.
 const social = provideSocial(() => verified.value && profile.value?.impersonating !== true);
+const chatContext = chatContextOf(social, () => profile.value?.impersonating === true);
 const pending = usePending();
 const { route, target, switching } = useHashRoute(parseProfileRoute, R.resourcesOf, screenOf);
 
@@ -94,4 +96,11 @@ function changeLocale(next: Locale) {
       :reload="reload"
     />
   </main>
+  <!-- La fenêtre flottante suit la page d'onglet en onglet : elle vit hors de l'écran routé. -->
+  <ChatDockView
+    v-if="verified && social.state.value.overview !== undefined"
+    :friends="social.state.value.overview.friends"
+    :unread="unreadTotal(social.state.value)"
+    :context="chatContext"
+  />
 </template>

@@ -1803,6 +1803,7 @@ select.occ-input option {
 }
 
 .occ-thread__message {
+  position: relative;
   display: grid;
   gap: 2px;
   align-self: flex-start;
@@ -1828,12 +1829,213 @@ select.occ-input option {
   text-align: right;
 }
 
+.occ-thread__message > .occ-share {
+  margin-top: var(--occ-space-1);
+}
+
+.occ-thread__reactions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--occ-space-1);
+}
+
+.occ-thread__message--mine .occ-thread__reactions {
+  justify-content: flex-end;
+}
+
+.occ-thread__message--mine .occ-reaction-palette {
+  right: 0;
+  left: auto;
+}
+
+/* Le bouton qui ouvre la palette ne se montre qu'au survol ou au clavier, à côté du
+   message et hors du flux : un fil chargé de visages vides, ou de lignes réservées pour
+   eux, serait illisible. */
+.occ-thread__react {
+  position: absolute;
+  top: var(--occ-space-1);
+  right: calc(-24px - var(--occ-space-1));
+  width: 24px;
+  height: 24px;
+  opacity: 0;
+  transition: opacity var(--occ-fast);
+}
+
+.occ-thread__message--mine .occ-thread__react {
+  right: auto;
+  left: calc(-24px - var(--occ-space-1));
+}
+
+.occ-thread__message:hover .occ-thread__react,
+.occ-thread__react:focus-visible,
+.occ-thread__react[aria-expanded="true"] {
+  opacity: 1;
+}
+
+.occ-reaction {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px var(--occ-space-2);
+  border: 1px solid var(--occ-ink-faint);
+  background: transparent;
+  color: var(--occ-ink-soft);
+  font: inherit;
+  font-size: var(--occ-text-xs);
+  cursor: pointer;
+  transition: border-color var(--occ-fast);
+}
+
+.occ-reaction:hover:not(:disabled),
+.occ-reaction:focus-visible {
+  border-color: var(--occ-ink-line);
+}
+
+.occ-reaction--mine {
+  border-color: var(--occ-ink);
+  color: var(--occ-ink);
+}
+
+.occ-reaction:disabled {
+  cursor: default;
+}
+
+/* La palette se pose sur le bas du message lui-même : au-dessus ou au-dessous, le premier
+   ou le dernier message d'un fil qui défile la verrait coupée. */
+.occ-reaction-palette {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  gap: var(--occ-space-1);
+  padding: var(--occ-space-1);
+  border: 1px solid var(--occ-ink-faint);
+  background: var(--occ-surface);
+}
+
+.occ-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--occ-space-3);
+  padding: var(--occ-space-2) var(--occ-space-3);
+  border: 1px dashed var(--occ-ink-line);
+  text-align: left;
+}
+
+.occ-share--muted {
+  border-color: var(--occ-ink-faint);
+  color: var(--occ-ink-dim);
+}
+
+/* En colonne étroite (la fenêtre flottante), les gestes passent sous le titre plutôt que
+   de l'écraser mot par mot. */
+.occ-share__text {
+  display: grid;
+  flex: 1 1 8rem;
+  gap: 2px;
+  min-width: 0;
+}
+
+.occ-share__text strong {
+  font-weight: normal;
+  overflow-wrap: anywhere;
+}
+
+.occ-share__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--occ-space-2);
+}
+
+/* La fenêtre flottante du chat : en bas à gauche, les toasts tenant le coin droit. */
+.occ-dock {
+  position: fixed;
+  left: var(--occ-space-5);
+  bottom: var(--occ-space-5);
+  z-index: 45;
+}
+
+.occ-dock__launcher {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--occ-space-2);
+  padding: var(--occ-space-2) var(--occ-space-3);
+  border: 1px solid var(--occ-ink-faint);
+  background: var(--occ-surface);
+  box-shadow: 0 4px 0 var(--occ-shade);
+  color: var(--occ-ink-soft);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color var(--occ-fast),
+    color var(--occ-fast);
+}
+
+.occ-dock__launcher:hover,
+.occ-dock__launcher:focus-visible,
+.occ-dock__launcher--attention {
+  border-color: var(--occ-ink-line);
+  color: var(--occ-ink);
+}
+
+.occ-dock__panel {
+  display: flex;
+  flex-direction: column;
+  width: min(360px, calc(100vw - 2 * var(--occ-space-5)));
+  height: min(520px, calc(100vh - 2 * var(--occ-space-5)));
+  border: 1px solid var(--occ-ink-faint);
+  background: var(--occ-surface);
+  box-shadow: 0 4px 0 var(--occ-shade);
+}
+
+.occ-dock__head {
+  display: flex;
+  align-items: center;
+  gap: var(--occ-space-2);
+  padding: var(--occ-space-2) var(--occ-space-3);
+  border-bottom: 1px solid var(--occ-ink-faint);
+}
+
+.occ-dock__head h2 {
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--occ-text-md);
+  font-weight: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.occ-dock__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--occ-space-3);
+  min-height: 0;
+  padding: var(--occ-space-3);
+  overflow-y: auto;
+}
+
+/* Dans la fenêtre, c'est le fil qui défile : le champ d'écriture reste en bas. */
+.occ-dock__body .occ-thread {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+
 .occ-composer {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: end;
   gap: var(--occ-space-3);
   margin: 0;
+}
+
+.occ-composer--with-start {
+  grid-template-columns: auto 1fr auto;
 }
 
 .occ-composer textarea {

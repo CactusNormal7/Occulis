@@ -211,9 +211,26 @@ analysé avant d'afficher le menu ; il se charge au repos une fois le menu affic
 | `load/Ready.vue`                                                                        | Le refus (`EmptyState`) ou le rendu d'une ressource arrivée, par son emplacement `#default="{ value }"`                                                                                                   |
 | `load/hash-route.ts` — `useHashRoute()`                                                 | La route affichée et la route visée ; un changement est immédiat si l'écran est en cache, attend avec squelette sinon ; précharge les liens au survol (`prefetch-links.ts`)                               |
 
-Le fil d'un ami (`ChatView`) lit sa première page par `useLoad(chat(id))`, puis y fond ce que
-le canal pousse, ce qu'on envoie et les messages plus anciens (`merged()`, sans doublon, dans
-l'ordre d'envoi, `friends/thread.ts`). La liste d'amis du profil (`provideSocial()`,
+Le fil d'un ami (`ChatView`) lit sa première page par `useLoad(chat(id))` et la confie à
+`social/Conversation.vue`, qui y fond ce que le canal pousse, ce qu'on envoie, les réactions
+(`withReactions()`) et les messages plus anciens (`merged()`, sans doublon, dans l'ordre
+d'envoi, `friends/thread.ts`). La même conversation sert la **fenêtre flottante**
+(`social/ChatDockView.vue`) : sur le profil, montée par `ProfilePage.vue` hors de l'écran
+routé, elle suit la page d'onglet en onglet ; dans le jeu, c'est un îlot (`#chat-dock-root`,
+`app/islands.ts`) que `Friends.dock()` alimente et qui se retire, sans être démonté, pendant
+une partie, le déploiement et l'écran des équipes. Ouvrir une conversation dans la fenêtre
+lit son fil **avant** de la montrer (`loadCache.request`, au clic), et la rouvrir sur une
+conversation le relit de même : repliée, elle n'écoute plus le canal. Si cette lecture
+échoue, la fenêtre montre la liste des amis et le refus. Le partage lit lui aussi ses choix
+au clic, puis ouvre sa fenêtre complète. **Un message n'est marqué lu que s'il est à
+l'écran** : masquée par une partie (`hidden`), la conversation reçoit les messages sans rien
+marquer, et les marque lus quand elle reparaît. Elle nomme les messages vus
+(`unreadIds()`), et relit son fil quand elle a pu en manquer : à chaque (ré)ouverture du
+canal (`ChatContext.onOpened`), et à son montage si la liste d'amis compte plus de non-lus
+qu'elle. Dans la fenêtre, seule la dernière lecture demandée est montrée : ouvrir un autre
+fil, revenir à la liste ou refermer abandonne la précédente. Une conversation ne lit pas l'état social
+elle-même : la page lui passe un `ChatContext` (`social/chat-context.ts`) — écoute du canal,
+lecture, relation à un joueur, demande en ami, et, dans le jeu seulement, regarder une partie. La liste d'amis du profil (`provideSocial()`,
 `profile/social.ts`) part de la valeur du cache — la page l'a attendue avant de paraître
 (`ProfilePage.vue`, pour un compte vérifié) — et se relit à chaque ouverture du canal social.
 
@@ -259,6 +276,10 @@ l'ordre d'envoi, `friends/thread.ts`). La liste d'amis du profil (`provideSocial
 | `apps/web/src/net/social-channel.ts`                                                         | Le canal social de la page (`/api/social`)                                                                                                                                                         | non                                             |
 | `apps/web/src/social/model.ts`                                                               | État social : liste d'amis retouchée par les poussées, défis, non-lus, relation à un joueur (`relationTo()`), refus traduits (`social.errors`)                                                     | oui                                             |
 | `apps/web/src/net/http.ts`                                                                   | `request()` : un appel JSON qui ne rejette jamais, échec mis en mots par la famille d'appels (`ErrorWording`) ; `jsonInit()`                                                                       | non                                             |
+| `apps/web/src/social/reactions.ts`                                                           | Les réactions telles que le fil les montre : palette (`reactionChoices()`), pastilles comptées (`threadReactions()`), symboles                                                                     | oui                                             |
+| `apps/web/src/social/share.ts`                                                               | Ce qu'on peut partager (`shareOptions()`) et où mène un partage reçu (`sharedReplayHref()`, `friendHref()`)                                                                                        | oui                                             |
+| `apps/web/src/social/Conversation.vue`, `SharedCard.vue`, `SharePicker.vue`                  | La conversation partagée par le profil et la fenêtre flottante : fil, réactions, partages, envoi                                                                                                   | non                                             |
+| `apps/web/src/social/ChatDockView.vue`                                                       | La fenêtre de discussion flottante (liste d'amis, puis conversation), sur le jeu et le profil                                                                                                      | non                                             |
 | `apps/web/src/social/api.ts`                                                                 | Appels des routes d'amis, partagés par le menu et le profil ; comme `profile/api.ts` et `admin/api.ts`, sur `net/http.ts`                                                                          | non                                             |
 | `apps/web/src/ui/friends-panel.ts`                                                           | Le panneau « Amis » du menu : défis reçus, présence, défier, regarder                                                                                                                              | non                                             |
 | `apps/web/src/net/channel.ts`                                                                | Transport WebSocket et reconnexion                                                                                                                                                                 | non                                             |
@@ -901,7 +922,7 @@ paraît en une fois, barre du haut comprise (« Chargement et premier rendu »).
   son camp et le point de vue fixé sur lui.
 - **Amis** : `provideSocial()` (`social.ts`) ouvre le canal social (`surface=profile`) et
   tient l'état social, partagé par l'onglet et le compteur de non-lus de la barre du haut.
-  Ouvrir un fil le marque lu (`/messages/read`), sauf sous usurpation. **Ajouter** un
+  Voir un message le marque lu (`/messages/read`), sauf sous usurpation. **Ajouter** un
   adversaire se fait aussi depuis « Mes parties » (`opponentId`). Le réglage
   **Spectateurs** (carte « Amis » du compte) ouvre ou ferme ses parties aux amis.
 - **Pendant une usurpation**, un bandeau signale la lecture seule, aucun réglage n'a de

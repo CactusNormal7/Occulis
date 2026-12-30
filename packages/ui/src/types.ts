@@ -51,11 +51,28 @@ export interface MoveEntry {
 
 export interface ThreadMessage {
   id: string;
+  /** Peut être vide : un message qui ne fait que partager quelque chose. */
   body: string;
   /** Écrit par le lecteur : aligné à droite, au trait franc. */
   mine: boolean;
   /** La précision sous le message : une heure, « lu ». */
   meta?: string | undefined;
+  /** Les réactions posées, une pastille par réaction distincte. */
+  reactions?: readonly ThreadReaction[] | undefined;
+}
+
+/** Une réaction proposée sous un message : sa clé, son symbole et ce qu'il veut dire. */
+export interface ReactionChoice {
+  key: string;
+  symbol: string;
+  label: string;
+}
+
+/** Une réaction posée sur un message, et combien l'ont posée. */
+export interface ThreadReaction extends ReactionChoice {
+  count: number;
+  /** Le lecteur l'a posée : un second clic la retire. */
+  mine: boolean;
 }
 
 export interface ToastMessage {

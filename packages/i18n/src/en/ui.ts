@@ -9,6 +9,7 @@ export const ui = {
   messagePlaceholder: "Write a message…",
   send: "Send",
   noMessages: "No messages.",
+  react: "React",
   empty: "Nothing to show.",
   loading: "Loading…",
   pager: {
