@@ -37,7 +37,7 @@ const props = withDefaults(
   { ready: true, dismissible: true },
 );
 
-/** `close` part une fois l'animation de fermeture finie. */
+/** `close` part une fois l'animation de fermeture finie, et une seule fois par fermeture. */
 const emit = defineEmits<{ close: [] }>();
 
 const messages = useMessages();
@@ -90,6 +90,23 @@ function onCancel() {
 function onBackdropClick(event: MouseEvent) {
   if (props.dismissible && event.target === dialog.value) void close();
 }
+
+/**
+ * Chrome peut fermer un `<dialog>` modal sans passer par un `cancel` annulable (close
+ * watchers). La propriété `open` fait foi : une fenêtre non fermable se rouvre aussitôt ; les
+ * autres préviennent le parent, qui sinon la croirait encore ouverte.
+ */
+function onNativeClose() {
+  // Fermeture demandée par le parent, ou animée par `close()`, qui prévient déjà.
+  if (!props.open || closing.value || dialog.value?.open) return;
+  if (!props.dismissible) {
+    syncWithOpen();
+    return;
+  }
+  // Une confirmation encore en cours ne doit pas émettre un second `close` à son retour.
+  closing.value = true;
+  emit("close");
+}
 </script>
 
 <template>
@@ -98,6 +115,7 @@ function onBackdropClick(event: MouseEvent) {
     :aria-labelledby="titleId"
     :class="['occ-dialog', { 'occ-dialog--closing': closing }]"
     @cancel.prevent="onCancel"
+    @close="onNativeClose"
     @click="onBackdropClick"
   >
     <form @submit.prevent="submit">
