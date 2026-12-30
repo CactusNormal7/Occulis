@@ -278,12 +278,11 @@ export function buildAuth(env: Env, origin: string, locale: Locale = DEFAULT_LOC
         },
         delete: {
           // Le compte part d'abord ; le profil n'est anonymisé qu'après, pour ne pas laisser
-          // un pseudo lisible dans `users` si la suppression Better Auth échoue (A-25).
+          // un compte vivant sous un pseudo anonyme si la suppression échoue (A-25). Si c'est
+          // l'anonymisation qui échoue, le ménage nocturne la rattrape (`maintenance.ts`).
           after: async (user) => {
-            const playerId = user.playerId;
-            if (typeof playerId === "string" && playerId.length > 0) {
-              await anonymizePlayer(env.DB, playerId);
-            }
+            if (typeof user.playerId !== "string") return;
+            await anonymizePlayer(env.DB, user.playerId);
           },
         },
       },
