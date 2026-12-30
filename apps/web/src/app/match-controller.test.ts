@@ -645,6 +645,26 @@ describe("MatchController", () => {
       expect(controller.notice).toBeUndefined();
     });
 
+    it("efface le refus à l'écran dès le renvoi, pour qu'un refus identique s'y voie", () => {
+      const shown: (string | undefined)[] = [];
+      const { controller, channels, setStage } = harness({
+        showIslands: () => void shown.push(controller.deploying?.rejection),
+      });
+      controller.sit("m1", "seat-1");
+      announce(channels[0]!, 30_000);
+      setStage("deploying");
+      const reject = () => channels[0]!.handlers.onRejected({ code: "already-locked" });
+
+      reject();
+      const refusal = controller.deploying?.rejection;
+      shown.length = 0;
+      controller.deploying!.onDeploy([]);
+      reject();
+
+      expect(refusal).toBeTypeOf("string");
+      expect(shown).toEqual([undefined, refusal]);
+    });
+
     it("ignore la relecture des équipes d'une partie refermée", async () => {
       const { controller, channels, presetReads } = harness();
       controller.sit("m1", "seat-1");
