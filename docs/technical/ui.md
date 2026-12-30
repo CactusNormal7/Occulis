@@ -146,9 +146,10 @@ Quelques comportements à connaître :
   compte — rend `true` pour fermer, `false` pour rester ouverte
   sur un refus ; une promesse rejetée vaut `false` et rend le bouton de nouveau actif. Elle s'ouvre et se
   referme depuis son centre (`revealWindow`) ; la fermeture attend la fin de l'animation avant
-  d'émettre `close`, et son voile tramé se pose en fondu. Avec `dismissible={false}`, un
-  `close` natif du navigateur (Chrome, close watchers) est ignoré : la boîte se rouvre sans
-  émettre `close`. **Aucun contenu n'en sort** : elle
+  d'émettre `close`, et son voile tramé se pose en fondu. Quand le
+  navigateur ferme lui-même la boîte (Chrome, close watchers), sans animation, elle émet
+  `close` — une seule fois par fermeture — ou, avec `dismissible={false}`, se rouvre sans rien
+  émettre. **Aucun contenu n'en sort** : elle
   n'hérite pas l'alignement de l'endroit où elle est rendue (une cellule d'actions), tout
   texte trop long passe à la ligne, au besoin en coupant un mot, les boutons du pied passent
   à la ligne puis leur libellé aussi, et une fenêtre trop haute pour l'écran garde titre et
