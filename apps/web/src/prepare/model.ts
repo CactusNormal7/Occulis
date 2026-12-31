@@ -19,20 +19,58 @@ export function secondsLeft(ms: number): number {
   return Math.ceil(ms / 1000);
 }
 
-/**
- * Juste avant l'échéance, un brouillon complet et valide part de lui-même : le joueur qui
- * a tout posé sans verrouiller garde son placement plutôt que celui par défaut. Le délai
- * laisse au message le temps d'arriver avant l'alarme du serveur.
- */
+/** Le délai laisse au message le temps d'arriver avant l'alarme du serveur. */
 const AUTO_SEND_MS = 1500;
 
-export function shouldAutoSend(
-  remaining: number,
-  valid: boolean,
-  locked: boolean,
-  sent: boolean,
-): boolean {
-  return remaining <= AUTO_SEND_MS && valid && !locked && !sent;
+/** Où en est l'envoi de l'équipe au serveur. */
+export interface Submission {
+  /** Une équipe est partie, et le serveur ne l'a pas refusée. */
+  readonly sent: boolean;
+  readonly autoSendSuspended: boolean;
+}
+
+export const NOT_SUBMITTED: Submission = { sent: false, autoSendSuspended: false };
+
+/**
+ * Un refus rend la main et suspend l'envoi automatique, qui renverrait sinon en boucle la
+ * même équipe ; seule une équipe différente le réarme. L'envoi à la main reste possible.
+ */
+export function nextSubmission(
+  submission: Submission,
+  event: "sent" | "rejected" | "team-changed",
+): Submission {
+  switch (event) {
+    case "sent":
+      return { ...submission, sent: true };
+    case "rejected":
+      return { sent: false, autoSendSuspended: true };
+    case "team-changed":
+      return { ...submission, autoSendSuspended: false };
+  }
+}
+
+/**
+ * Juste avant l'échéance, un brouillon complet et valide part de lui-même : le joueur qui
+ * a tout posé sans verrouiller garde son placement plutôt que celui par défaut.
+ */
+export function shouldAutoSend({
+  remaining,
+  valid,
+  locked,
+  submission,
+}: {
+  readonly remaining: number;
+  readonly valid: boolean;
+  readonly locked: boolean;
+  readonly submission: Submission;
+}): boolean {
+  return (
+    remaining <= AUTO_SEND_MS &&
+    valid &&
+    !locked &&
+    !submission.sent &&
+    !submission.autoSendSuspended
+  );
 }
 
 /** Les presets jouables dans cette partie : valides, et préparés pour sa carte et ses règles. */

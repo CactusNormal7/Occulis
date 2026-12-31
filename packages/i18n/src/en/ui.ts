@@ -9,6 +9,7 @@ export const ui = {
   messagePlaceholder: "Write a message…",
   send: "Send",
   noMessages: "No messages.",
+  react: "React",
   empty: "Nothing to show.",
   loading: "Loading…",
   pager: {
@@ -21,6 +22,11 @@ export const ui = {
   versus: {
     seat: (seat: string) => `seat ${seat}`,
     against: "vs",
+  },
+  wip: {
+    tag: "WIP",
+    label: "Under construction",
+    note: "Work in progress: what is shown here may be placeholder data.",
   },
   language: "Language",
   languages: { en: "English", fr: "Français" },

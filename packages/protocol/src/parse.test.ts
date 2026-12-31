@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { LegalAction } from "@occulis/core";
 import {
   parseAction,
   parseClientMessage,
@@ -20,6 +21,11 @@ describe("parseAction", () => {
     expect(JSON.stringify(action)).toBe('{"kind":"move","pieceId":"a-4","to":{"x":1,"y":5}}');
   });
 
+  it("retire `step` d'un coup légal renvoyé tel quel : le serveur l'écrirait au log", () => {
+    const climb: LegalAction = { kind: "move", pieceId: "a-4", to: { x: 1, y: 5 }, step: "climb" };
+    expect(parseAction(climb)).toStrictEqual({ kind: "move", pieceId: "a-4", to: { x: 1, y: 5 } });
+  });
+
   it("refuse des coordonnées qui ne sont pas des entiers", () => {
     // `coordKey` les confondrait avec de vrais entiers, et le log les rejouerait telles quelles.
     for (const to of [
@@ -38,6 +44,16 @@ describe("parseAction", () => {
     for (const pieceId of [undefined, "", 4, "x".repeat(200)]) {
       expect(parseAction({ kind: "move", pieceId, to: { x: 1, y: 5 } })).toBeUndefined();
     }
+  });
+
+  it("reconstruit une capacité et refuse une cible illisible", () => {
+    expect(
+      parseAction({ kind: "ability", pieceId: "a-2", target: { x: 3, y: 4 }, ability: "trap" }),
+    ).toEqual({ kind: "ability", pieceId: "a-2", target: { x: 3, y: 4 } });
+    expect(parseAction({ kind: "ability", pieceId: "a-2", target: { x: "3", y: 4 } })).toBe(
+      undefined,
+    );
+    expect(parseAction({ kind: "ability", pieceId: "a-2" })).toBeUndefined();
   });
 
   it("n'écoute jamais le client sur qui abandonne", () => {

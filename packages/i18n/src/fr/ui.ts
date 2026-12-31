@@ -10,6 +10,7 @@ export const ui: Messages["ui"] = {
   messagePlaceholder: "Écrire un message…",
   send: "Envoyer",
   noMessages: "Aucun message.",
+  react: "Réagir",
   empty: "Rien à afficher.",
   loading: "Chargement…",
   pager: {
@@ -22,6 +23,11 @@ export const ui: Messages["ui"] = {
   versus: {
     seat: (seat) => `siège ${seat}`,
     against: "contre",
+  },
+  wip: {
+    tag: "WIP",
+    label: "En construction",
+    note: "En cours de développement : ce qui est affiché peut être factice.",
   },
   language: "Langue",
   languages: { en: "English", fr: "Français" },

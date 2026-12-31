@@ -3,8 +3,8 @@ import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from "b
 import { admin, oAuthProxy } from "better-auth/plugins";
 import { defaultRoles } from "better-auth/plugins/admin/access";
 import { DEFAULT_LOCALE, type Locale } from "@occulis/i18n";
-import { anonymousHandle, checkHandle, handleCandidates, handleKey } from "./handle.js";
-import { forgetPlayer } from "../social/queries.js";
+import { anonymizePlayer } from "./anonymize-player.js";
+import { checkHandle, handleCandidates, handleKey } from "./handle.js";
 import { MIN_PASSWORD_LENGTH, breachedPassword, hashPassword, verifyPassword } from "./password.js";
 import {
   changeEmailLetter,
@@ -277,31 +277,12 @@ export function buildAuth(env: Env, origin: string, locale: Locale = DEFAULT_LOC
           },
         },
         delete: {
-          // Le profil survit au compte : les logs de parties le référencent et doivent
-          // rester rejouables pour l'adversaire. Mais plus rien ne doit y rattacher la
-          // personne, donc son pseudo est remplacé. Vaut pour la suppression par le
-          // joueur comme par un administrateur.
-          before: async (user) => {
-            const row = await env.DB.prepare("SELECT player_id FROM users WHERE id = ?")
-              .bind(user.id)
-              .first<{ player_id: string | null }>();
-            if (row?.player_id) {
-              // Ses relations partent avec lui : amis, demandes, blocages et messages
-              // ne rattachent plus personne à un profil anonymisé. Ses équipes préparées
-              // aussi — elles retiendraient sinon le profil orphelin à la purge.
-              await env.DB.batch([
-                env.DB.prepare(
-                  "UPDATE players SET handle = ?1, handle_key = ?2, handle_changed_at = ?3 WHERE id = ?4",
-                ).bind(
-                  anonymousHandle(row.player_id),
-                  handleKey(anonymousHandle(row.player_id)),
-                  Date.now(),
-                  row.player_id,
-                ),
-                ...forgetPlayer(env.DB, row.player_id),
-                env.DB.prepare("DELETE FROM team_presets WHERE player_id = ?").bind(row.player_id),
-              ]);
-            }
+          // Le compte part d'abord ; le profil n'est anonymisé qu'après, pour ne pas laisser
+          // un compte vivant sous un pseudo anonyme si la suppression échoue (A-25). Si c'est
+          // l'anonymisation qui échoue, le ménage nocturne la rattrape (`maintenance.ts`).
+          after: async (user) => {
+            if (typeof user.playerId !== "string") return;
+            await anonymizePlayer(env.DB, user.playerId);
           },
         },
       },

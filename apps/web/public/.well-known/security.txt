@@ -1,0 +1,5 @@
+# Signaler une faille de sécurité d'Occulis (RFC 9116). Voir SECURITY.md à la racine du dépôt.
+Contact: https://github.com/CactusNormal7/Occulis/security/advisories/new
+Policy: https://github.com/CactusNormal7/Occulis/blob/main/SECURITY.md
+Preferred-Languages: fr, en
+Expires: 2027-12-01T00:00:00.000Z

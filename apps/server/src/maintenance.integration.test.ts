@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { anonymousHandle } from "./auth/handle.js";
 import worker from "./index.js";
 
 /**
@@ -145,6 +146,95 @@ describe("ménage périodique", () => {
       "orphelin-recent",
       "player-menage-profil",
     ]);
+  });
+
+  it("anonymise le profil sans compte qui a joué, et lui seul", async () => {
+    const old = Date.now() - 2 * 24 * HOUR_MS;
+    const insert = env.DB.prepare(
+      "INSERT INTO players (id, handle, created_at, handle_changed_at) VALUES (?, ?, ?, 1)",
+    );
+    await env.DB.batch([
+      insert.bind("rattrapage-joueur", "Rattrapage-Joueur", old),
+      insert.bind("rattrapage-recent", "rattrapage-recent", Date.now()),
+      insert.bind("rattrapage-compte", "rattrapage-compte", old),
+      insert.bind("rattrapage-fait", "deleted-fait", old),
+    ]);
+    const now = new Date().toISOString();
+    const match = env.DB.prepare(
+      "INSERT INTO matches (id, player_a, player_b, ruleset_version, scenario, started_at) VALUES (?, ?, ?, 'v', 's', ?)",
+    );
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO users (id, name, email, email_verified, created_at, updated_at, player_id) VALUES ('rattrapage', 'rattrapage-compte', 'rattrapage@occulis.test', 1, ?, ?, 'rattrapage-compte')",
+      ).bind(now, now),
+      match.bind("rattrapage-1", "rattrapage-joueur", "rattrapage-compte", old),
+      match.bind("rattrapage-2", "rattrapage-fait", "rattrapage-recent", old),
+      env.DB.prepare(
+        "INSERT INTO friendships (player_low, player_high, created_at) VALUES ('rattrapage-compte', 'rattrapage-joueur', ?)",
+      ).bind(old),
+      env.DB.prepare(
+        `INSERT INTO team_presets (id, player_id, name, scenario, ruleset_version, team, created_at, updated_at)
+         VALUES ('rattrapage-preset', 'rattrapage-joueur', 'p', 's', 'v', '[]', ?, ?)`,
+      ).bind(old, old),
+    ]);
+    const read = async () =>
+      (
+        await env.DB.prepare(
+          "SELECT id, handle, handle_changed_at FROM players WHERE id LIKE 'rattrapage-%' ORDER BY id",
+        ).all<{ id: string; handle: string; handle_changed_at: number }>()
+      ).results;
+
+    await sweep();
+
+    const anonymous = anonymousHandle("rattrapage-joueur");
+    const swept = await read();
+    expect(swept).toEqual([
+      { id: "rattrapage-compte", handle: "rattrapage-compte", handle_changed_at: 1 },
+      { id: "rattrapage-fait", handle: "deleted-fait", handle_changed_at: 1 },
+      { id: "rattrapage-joueur", handle: anonymous, handle_changed_at: expect.any(Number) },
+      { id: "rattrapage-recent", handle: "rattrapage-recent", handle_changed_at: 1 },
+    ]);
+    const left = await env.DB.prepare(
+      `SELECT (SELECT COUNT(*) FROM friendships WHERE player_high = 'rattrapage-joueur') AS friends,
+              (SELECT COUNT(*) FROM team_presets WHERE player_id = 'rattrapage-joueur') AS presets,
+              (SELECT handle_key FROM players WHERE id = 'rattrapage-joueur') AS handle_key`,
+    ).first();
+    expect(left).toEqual({ friends: 0, presets: 0, handle_key: anonymous });
+
+    // Un second passage ne réécrit rien : la date posée à la main le montrerait.
+    await env.DB.prepare(
+      "UPDATE players SET handle_changed_at = 1 WHERE id = 'rattrapage-joueur'",
+    ).run();
+    await sweep();
+    expect(await read()).toEqual(swept.map((row) => ({ ...row, handle_changed_at: 1 })));
+  });
+
+  it("borne le rattrapage par nuit, et le finit les nuits suivantes", async () => {
+    const old = Date.now() - 2 * 24 * HOUR_MS;
+    const ids = Array.from({ length: 60 }, (_, index) => `${index + 100}-retard`);
+    await env.DB.batch(
+      ids.flatMap((id) => [
+        env.DB.prepare("INSERT INTO players (id, handle, created_at) VALUES (?, ?, ?)").bind(
+          id,
+          id,
+          old,
+        ),
+        env.DB.prepare(
+          "INSERT INTO matches (id, player_a, player_b, ruleset_version, scenario, started_at) VALUES (?1, ?1, ?1, 'v', 's', ?2)",
+        ).bind(id, old),
+      ]),
+    );
+    const readable = async () =>
+      (
+        await env.DB.prepare(
+          "SELECT COUNT(*) AS total FROM players WHERE handle LIKE '%-retard'",
+        ).first<{ total: number }>()
+      )?.total;
+
+    await sweep();
+    expect(await readable()).toBe(10);
+    await sweep();
+    expect(await readable()).toBe(0);
   });
 
   it("calcule la clé d'unicité des pseudos que la migration n'a pas su remplir", async () => {
