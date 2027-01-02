@@ -20,7 +20,7 @@
     "@occulis/ui": "workspace:*"
   },
   "devDependencies": {
-    "@fontsource/atkinson-hyperlegible-next": "^5.3.0",
+    "@fontsource/atkinson-hyperlegible-next": "^6.0.0",
     "astro": "7.5.3",
     "playwright-core": "^1.66.1",
     "sharp": "^0.35.6",
