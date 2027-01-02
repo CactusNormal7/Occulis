@@ -15,4 +15,4 @@ onlyBuiltDependencies:
 overrides:
   cross-spawn@7: ^7.1.1
   es-toolkit@1: ^1.53.1
-  ws@8: ^8.23.0
+  ws@8: ^8.23.4
