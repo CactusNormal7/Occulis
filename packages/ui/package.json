@@ -26,18 +26,18 @@
     "typecheck": "vue-tsc --noEmit && tsc -p tsconfig.node.json"
   },
   "peerDependencies": {
-    "vue": "^3.5.45"
+    "vue": "^3.5.48"
   },
   "dependencies": {
     "@occulis/i18n": "workspace:*"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^6.0.11",
+    "@vitejs/plugin-vue": "^6.1.2",
     "typescript": "^5.7.2",
     "vite": "^6.4.5",
     "vite-plugin-dts": "^5.1.2",
     "vitest": "^4.1.12",
-    "vue": "^3.5.45",
-    "vue-tsc": "^3.3.14"
+    "vue": "^3.5.48",
+    "vue-tsc": "^3.4.5"
   }
 }
