@@ -15,19 +15,19 @@
     "site": "pnpm --filter @occulis/site local"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261021.1",
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@types/node": "^24.19.2",
-    "@typescript-eslint/eslint-plugin": "^8.75.0",
-    "@typescript-eslint/parser": "^8.75.0",
+    "@typescript-eslint/eslint-plugin": "^8.77.0",
+    "@typescript-eslint/parser": "^8.77.0",
     "@vitest/coverage-v8": "4.1.12",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-react-hooks": "^5.2.0",
-    "eslint-plugin-vue": "^10.12.1",
-    "prettier": "^3.4.2",
+    "eslint-plugin-vue": "^10.14.0",
+    "prettier": "^3.10.3",
     "typescript": "^5.7.2",
-    "vue-eslint-parser": "^10.4.2",
-    "wrangler": "^4.171.1"
+    "vue-eslint-parser": "^10.5.1",
+    "wrangler": "^4.177.0"
   },
   "packageManager": "pnpm@10.34.5",
   "engines": {
